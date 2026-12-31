@@ -1,0 +1,10 @@
+{
+  "session_id": "5f0c7a1e-0000-4000-8000-0000000000a1",
+  "cwd": "/Users/example/demo",
+  "permission_mode": "plan",
+  "hook_event_name": "PermissionRequest",
+  "tool_name": "ExitPlanMode",
+  "tool_input": {
+    "plan": "1. 데이터 읽기\n2. 두 모델로 맞추기\n3. 표와 그림 저장"
+  }
+}

@@ -1,0 +1,1 @@
+{"pid":102,"sessionId":"22222222-aaaa-4bbb-8ccc-000000000002","cwd":"/tmp/example-other","startedAt":1760000000000,"kind":"interactive","entrypoint":"claude-desktop","hostSessionId":"local_bbb222","status":"waiting","waitingFor":"tool approval","updatedAt":1760000200000,"statusUpdatedAt":1760000190000}

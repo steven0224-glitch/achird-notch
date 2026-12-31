@@ -1,0 +1,8 @@
+{
+  "name": "achird-local",
+  "owner": { "name": "achird notch" },
+  "metadata": { "description": "achird notch local mods" },
+  "plugins": [
+    { "name": "achird-bridge", "source": "./achird-bridge", "description": "Connects Claude Desktop session activity and user-submitted replies to the local achird notch app" }
+  ]
+}

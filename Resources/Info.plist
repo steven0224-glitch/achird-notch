@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- 한국어도 영어도 아닌 맥에서는 영어로 나온다. 문구는 en.lproj·ko.lproj(scripts/install.sh 가 만든다). -->
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleLocalizations</key>
+    <array><string>en</string><string>ko</string></array>
+    <key>CFBundleIdentifier</key>
+    <string>local.achird.notch</string>
+    <key>CFBundleName</key>
+    <string>achird notch</string>
+    <key>CFBundleDisplayName</key>
+    <string>achird notch</string>
+    <key>CFBundleExecutable</key>
+    <string>AchirdNotch</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>CFBundleIconName</key>
+    <string>AppIcon</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.1.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>LSMinimumSystemVersion</key>
+    <string>15.0</string>
+    <key>UTExportedTypeDeclarations</key>
+    <array>
+        <dict>
+            <key>UTTypeIdentifier</key>
+            <string>local.achird.notch.clipboard-pin</string>
+            <key>UTTypeConformsTo</key>
+            <array><string>public.data</string></array>
+            <key>UTTypeDescription</key>
+            <string>Clipboard pin order</string>
+        </dict>
+    </array>
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <!-- Pear api-server(http://127.0.0.1:26538). 로컬 주소만 풀고 외부 호스트는 그대로 https 만. -->
+        <key>NSAllowsLocalNetworking</key>
+        <true/>
+    </dict>
+    <key>NSCameraUsageDescription</key>
+    <string>사용자가 시작한 얼굴 인식 테스트에서 내장 카메라로 얼굴을 등록하고 비교합니다. 사진이나 얼굴 특징은 디스크에 저장하지 않습니다.</string>
+    <key>NSAudioCaptureUsageDescription</key>
+    <string>앱별 볼륨·EQ·서라운드·8D 를 적용하려고 다른 앱의 소리를 받아 처리합니다. 소리는 저장하지 않고 이 맥 밖으로 보내지 않습니다.</string>
+    <key>NSDownloadsFolderUsageDescription</key>
+    <string>다운로드가 끝나면 노치에 알리고 선반에 담을 수 있게 합니다. 파일 내용은 열지 않습니다.</string>
+    <key>NSDesktopFolderUsageDescription</key>
+    <string>데스크탑에 저장되는 캡처를 선반에 담습니다. 다른 파일은 담지 않습니다.</string>
+    <key>NSDocumentsFolderUsageDescription</key>
+    <string>캡처를 도큐멘트 폴더에 저장하도록 정했을 때 새 캡처를 선반에 담습니다.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>노치 날씨를 현재 위치 기준으로 보여주기 위해 사용합니다.</string>
+</dict>
+</plist>

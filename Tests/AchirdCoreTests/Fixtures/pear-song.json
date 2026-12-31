@@ -1,0 +1,15 @@
+{
+  "title": "가짜 노래 제목",
+  "artist": "가짜 아티스트",
+  "views": 12345,
+  "uploadDate": "2024-01-01",
+  "imageSrc": "https://lh3.googleusercontent.com/fake-artwork=w544-h544-l90-rj",
+  "isPaused": false,
+  "songDuration": 215,
+  "elapsedSeconds": 42.5,
+  "url": "https://music.youtube.com/watch?v=fakeVideo01",
+  "album": "가짜 앨범",
+  "videoId": "fakeVideo01",
+  "playlistId": "fakePlaylist",
+  "mediaType": "AUDIO"
+}

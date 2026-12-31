@@ -1,0 +1,13 @@
+{
+  "session_id": "5f0c7a1e-0000-4000-8000-0000000000a1",
+  "cwd": "/Users/example/demo",
+  "permission_mode": "default",
+  "hook_event_name": "PermissionRequest",
+  "tool_name": "Edit",
+  "tool_input": {
+    "file_path": "/Users/example/demo/src/fit.py",
+    "old_string": "alpha = 0.1",
+    "new_string": "alpha = 0.25\nbeta = 2\nprint(alpha, beta)",
+    "replace_all": false
+  }
+}

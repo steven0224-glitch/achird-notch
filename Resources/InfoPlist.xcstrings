@@ -1,0 +1,108 @@
+{
+  "sourceLanguage" : "ko",
+  "strings" : {
+    "NSCameraUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용자가 시작한 얼굴 인식 테스트에서 내장 카메라로 얼굴을 등록하고 비교합니다. 사진이나 얼굴 특징은 디스크에 저장하지 않습니다."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used to enroll and compare your face in the face recognition test you start. Photos and face features are never saved to disk."
+          }
+        }
+      }
+    },
+    "NSAudioCaptureUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱별 볼륨·EQ·서라운드·8D 를 적용하려고 다른 앱의 소리를 받아 처리합니다. 소리는 저장하지 않고 이 맥 밖으로 보내지 않습니다."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Processes other apps’ sound to apply per-app volume, EQ, surround and 8D. Sound is never saved or sent off this Mac."
+          }
+        }
+      }
+    },
+    "NSDownloadsFolderUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다운로드가 끝나면 노치에 알리고 선반에 담을 수 있게 합니다. 파일 내용은 열지 않습니다."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tells you in the notch when a download finishes and lets you add it to the Shelf. File contents are never opened."
+          }
+        }
+      }
+    },
+    "NSDesktopFolderUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "데스크탑에 저장되는 캡처를 선반에 담습니다. 다른 파일은 담지 않습니다."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds screenshots saved to the desktop to the Shelf. Other files are not added."
+          }
+        }
+      }
+    },
+    "NSDocumentsFolderUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "캡처를 도큐멘트 폴더에 저장하도록 정했을 때 새 캡처를 선반에 담습니다."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds new screenshots to the Shelf if you save them to the Documents folder."
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "노치 날씨를 현재 위치 기준으로 보여주기 위해 사용합니다."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used to show the weather for your current location in the notch."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

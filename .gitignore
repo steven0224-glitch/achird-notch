@@ -1,0 +1,9 @@
+.superpowers/
+.impeccable/
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+.DS_Store
+.build/
+Resources/MediaRemoteAdapter/

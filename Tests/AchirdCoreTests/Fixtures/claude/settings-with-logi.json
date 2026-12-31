@@ -1,0 +1,145 @@
+{
+  "_comment": "Invented fixture: mimics a settings.json written by a .NET tool (\uC608\uC2DC)",
+  "env": {
+    "EXAMPLE_HOME": "/Users/example/\uBB38\uC11C/tools",
+    "EXAMPLE_FLAG": "1"
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo \u0022\uC548\uB155\u0022 \u003E/dev/null",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s --connect-timeout 0.5 -m 5 -X POST --data-binary @- \u0022http://localhost:51517/hook?event=SessionStart\u0026client=logi-claude-desktop\u0022; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s --connect-timeout 0.5 -m 5 -X POST --data-binary @- \u0022http://localhost:51517/hook?event=PreToolUse\u0026client=logi-claude-desktop\u0022; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s --connect-timeout 0.5 -m 5 -X POST --data-binary @- \u0022http://localhost:51517/hook?event=UserPromptSubmit\u0026client=logi-claude-desktop\u0022; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s --connect-timeout 0.5 -m 5 -X POST --data-binary @- \u0022http://localhost:51517/hook?event=PostToolUse\u0026client=logi-claude-desktop\u0022; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s --connect-timeout 0.5 -m 5 -X POST --data-binary @- \u0022http://localhost:51517/hook?event=Stop\u0026client=logi-claude-desktop\u0022; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s --connect-timeout 0.5 -m 5 -X POST --data-binary @- \u0022http://localhost:51517/hook?event=SessionEnd\u0026client=logi-claude-desktop\u0022; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s --connect-timeout 0.5 -m 5 -X POST --data-binary @- \u0022http://localhost:51517/hook?event=PostToolUseFailure\u0026client=logi-claude-desktop\u0022; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s --connect-timeout 0.5 -m 5 -X POST --data-binary @- \u0022http://localhost:51517/hook?event=Notification\u0026client=logi-claude-desktop\u0022; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s --connect-timeout 0.5 -m 5 -X POST --data-binary @- \u0022http://localhost:51517/hook?event=StopFailure\u0026client=logi-claude-desktop\u0022; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -s --connect-timeout 0.5 -m 330 -X POST --data-binary @- \u0022http://localhost:51517/permission?event=PermissionRequest\u0026client=logi-claude-desktop\u0022; exit 0",
+            "timeout": 330
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(git status)",
+      "Read(/tmp/*)"
+    ],
+    "defaultMode": "default"
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "echo \u003Cok\u003E \u0026 done"
+  },
+  "alwaysThinkingEnabled": false
+}

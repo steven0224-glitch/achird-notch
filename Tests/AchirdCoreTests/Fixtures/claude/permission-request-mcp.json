@@ -1,0 +1,14 @@
+{
+  "session_id": "5f0c7a1e-0000-4000-8000-0000000000a1",
+  "cwd": "/Users/example/demo",
+  "permission_mode": "default",
+  "hook_event_name": "PermissionRequest",
+  "tool_name": "mcp__lab__run_fit",
+  "tool_input": {
+    "sample": "A-17",
+    "temperature": 298.15,
+    "cycles": 3,
+    "dry_run": false,
+    "note": "첫 번째 줄\n두 번째 줄"
+  }
+}

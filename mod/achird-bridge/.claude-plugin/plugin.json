@@ -1,0 +1,6 @@
+{
+  "name": "achird-bridge",
+  "version": "0.2.1",
+  "description": "Connects Claude Desktop session activity and user-submitted notch replies on 127.0.0.1",
+  "author": { "name": "achird notch" }
+}

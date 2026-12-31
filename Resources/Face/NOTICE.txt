@@ -1,0 +1,9 @@
+SFace face recognition model, OpenCV Zoo
+https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface
+SFace: Sigmoid-Constrained Hypersphere Loss for Robust Face Recognition
+The model directory is distributed under Apache License 2.0 (LICENSE.txt).
+
+Core ML conversion of the original weights from NotchUnlock, no retraining
+https://github.com/Bargi20/NotchUnlock/tree/0ac89541ac9e692852f8b0d91e4b36e101fe9bb4/Resources/FaceEmbedding.mlmodelc
+The compiled model is included unchanged. See the converter's original NOTICE
+https://github.com/Bargi20/NotchUnlock/blob/0ac89541ac9e692852f8b0d91e4b36e101fe9bb4/NOTICE

@@ -1,0 +1,17 @@
+{
+  "session_id": "5f0c7a1e-0000-4000-8000-0000000000a1",
+  "cwd": "/Users/example/demo",
+  "permission_mode": "default",
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Bash",
+  "tool_use_id": "toolu_example_02",
+  "tool_input": {
+    "command": "python3 fit.py --all",
+    "description": "재계산"
+  },
+  "tool_response": {
+    "stdout": "done",
+    "stderr": "",
+    "interrupted": false
+  }
+}

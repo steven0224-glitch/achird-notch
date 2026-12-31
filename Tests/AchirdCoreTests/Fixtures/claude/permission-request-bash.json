@@ -1,0 +1,12 @@
+{
+  "session_id": "5f0c7a1e-0000-4000-8000-0000000000a1",
+  "transcript_path": "/Users/example/.claude/projects/-Users-example-demo/5f0c7a1e.jsonl",
+  "cwd": "/Users/example/demo",
+  "permission_mode": "default",
+  "hook_event_name": "PermissionRequest",
+  "tool_name": "Bash",
+  "tool_input": {
+    "command": "python3 fit.py --all",
+    "description": "재계산"
+  }
+}

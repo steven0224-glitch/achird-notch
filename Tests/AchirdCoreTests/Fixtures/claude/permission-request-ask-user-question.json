@@ -1,0 +1,30 @@
+{
+  "session_id": "5f0c7a1e-0000-4000-8000-0000000000a1",
+  "cwd": "/Users/example/demo",
+  "permission_mode": "default",
+  "hook_event_name": "PermissionRequest",
+  "tool_name": "AskUserQuestion",
+  "tool_input": {
+    "questions": [
+      {
+        "question": "어느 곡선으로 맞출까요?",
+        "header": "곡선",
+        "multiSelect": false,
+        "options": [
+          { "label": "Langmuir", "description": "단분자층 흡착" },
+          { "label": "Freundlich", "description": "불균일 표면" }
+        ]
+      },
+      {
+        "question": "내보낼 형식은?",
+        "header": "형식",
+        "multiSelect": true,
+        "options": [
+          { "label": "csv", "description": "표" },
+          { "label": "png", "description": "그림" },
+          { "label": "pdf", "description": "보고서" }
+        ]
+      }
+    ]
+  }
+}

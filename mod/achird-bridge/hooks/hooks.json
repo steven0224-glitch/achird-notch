@@ -1,0 +1,4 @@
+{
+  "description": "The achird-bridge hooks module",
+  "modules": ["./register.ts"]
+}
