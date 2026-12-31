@@ -8,35 +8,21 @@ A macOS notch app for people who work with AI coding agents. Approve requests, a
 
 ## Install
 
-There is no prebuilt download. You build the app from source on your own Mac, which takes one command and a few minutes.
+1. Download **achird-notch-0.1.0.dmg** from the [latest release](https://github.com/steven0224-glitch/achird-notch/releases/latest) and open it.
+2. Drag **achird notch** onto **Applications**, then open it from there. macOS blocks it the first time. Click **Done**.
+3. In **System Settings > Privacy & Security**, scroll down to **Security** and click **Open Anyway** next to achird notch. Confirm with your Mac password.
 
-You need:
+The block appears because the app is free and not notarized by Apple, which needs a paid developer account. macOS asks once per version. If you would rather not trust a download, [build it yourself](#build-from-source).
 
-- macOS 15 or later. Glass backgrounds need macOS 26.
-- Xcode 26 or later, from the App Store. Open it once so it can finish installing. The Command Line Tools alone are not enough.
+You need a Mac with Apple silicon and macOS 15 or later. Glass backgrounds need macOS 26.
 
-```sh
-git clone https://github.com/steven0224-glitch/achird-notch.git
-cd achird-notch
-scripts/install.sh
-```
+On first launch the notch opens by itself and walks you through five short steps. You can skip it, and run it again from the menu bar icon with **Take the Tour**.
 
-The script builds the app, signs it on your Mac, puts it in `~/Applications/achird notch.app` and opens it. It never asks for your password. On first launch the notch opens by itself and walks you through five short steps. You can skip it, and run it again from the menu bar icon with **Take the Tour**.
-
-It was built and tested on an Apple silicon MacBook with a notch, running macOS 27.3 with Xcode 27.3. Other combinations are untested.
-
-### Keep permissions across updates
-
-macOS ties permissions to the app's signature. If Xcode has an Apple Development certificate, the script uses it and your permissions carry over. Without one it signs locally, and macOS may ask again after each update. To create a certificate, sign in with a free Apple ID in **Xcode > Settings > Accounts**, then add **Apple Development** under **Manage Certificates**.
+It was built and tested on a MacBook with a notch, running macOS 27.3 with Xcode 27.3. Other combinations are untested.
 
 ### Update
 
-```sh
-git pull
-scripts/install.sh
-```
-
-The previous version goes to the Trash.
+Quit the app, download the new version and replace the old one in Applications. Settings and permissions stay.
 
 ## Connect your AI
 
@@ -99,7 +85,7 @@ Data stays in `~/Library/Application Support/achird notch`, `~/Library/Logs/achi
 ## Uninstall
 
 1. Remove the hooks with **Remove…** in **Settings > Claude**, **Gemini** and **GPT**.
-2. Quit from the menu bar icon and move `~/Applications/achird notch.app` to the Trash.
+2. Quit from the menu bar icon and move achird notch from your Applications folder to the Trash.
 3. To remove its data too, move the three folders above to the Trash, then run:
 
 ```sh
@@ -107,6 +93,20 @@ defaults delete local.achird.notch
 security delete-generic-password -s local.achird.notch -a clipboard-key
 tccutil reset All local.achird.notch
 ```
+
+## Build from source
+
+You need Xcode 26 or later from the App Store. Open it once so it can finish installing. The Command Line Tools alone are not enough.
+
+```sh
+git clone https://github.com/steven0224-glitch/achird-notch.git
+cd achird-notch
+scripts/install.sh
+```
+
+The script builds the app, signs it on your Mac, puts it in `~/Applications/achird notch.app` and opens it. An app you build yourself is not blocked. To update, run `git pull` and then the script again. The previous version goes to the Trash.
+
+macOS ties permissions to the app's signature. If Xcode has an Apple Development certificate, the script uses it and your permissions carry over. Without one, macOS may ask again after each build. To create a certificate, sign in with a free Apple ID in **Xcode > Settings > Accounts**, then add **Apple Development** under **Manage Certificates**. Moving between the download and your own build also changes the signature, so macOS asks again then too.
 
 ## Development
 

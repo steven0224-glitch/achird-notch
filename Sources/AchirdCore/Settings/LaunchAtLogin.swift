@@ -61,7 +61,7 @@ public final class LaunchAtLoginController {
         case .requiresApproval:
             message = Message(text: String(localized: "시스템 설정 > 일반 > 로그인 항목에서 achird notch를 허용해야 켜집니다."), isError: false)
         case .notFound:
-            message = Message(text: String(localized: "로그인 항목을 찾지 못했습니다. ~/Applications의 achird notch.app으로 실행한 상태에서 다시 켜 보세요."),
+            message = Message(text: String(localized: "로그인 항목을 찾지 못했습니다. 앱을 응용 프로그램 폴더(/Applications 또는 ~/Applications)에 넣고 실행한 상태에서 다시 켜 보세요."),
                               isError: true)
         default: message = nil
         }

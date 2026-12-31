@@ -8,35 +8,21 @@ AI 코딩 도구와 함께 일하는 사람을 위한 macOS 노치 앱입니다.
 
 ## 설치
 
-미리 만들어 둔 앱은 없습니다. 소스를 받아 자기 맥에서 빌드하며, 명령 하나에 몇 분 걸립니다.
+1. [최신 릴리스](https://github.com/steven0224-glitch/achird-notch/releases/latest)에서 **achird-notch-0.1.0.dmg**를 받아 엽니다.
+2. **achird notch**를 **Applications**로 끌어 넣고 응용 프로그램 폴더에서 엽니다. 처음에는 macOS가 막습니다. **완료**를 누르세요.
+3. **시스템 설정 > 개인정보 보호 및 보안**을 열고 아래쪽 **보안**에서 achird notch 옆의 **그래도 열기**를 누릅니다. Mac 암호로 확인합니다.
 
-필요한 것:
+막히는 까닭은 무료 앱이라 Apple 공증을 받지 않았기 때문입니다. 공증에는 유료 개발자 계정이 필요합니다. 버전마다 한 번만 묻습니다. 내려받은 앱이 미덥지 않으면 [직접 빌드](#소스에서-빌드)할 수 있습니다.
 
-- macOS 15 이상. 유리 바탕은 macOS 26부터 나옵니다.
-- App Store의 Xcode 26 이상. 설치가 끝나도록 한 번 열어 주세요. 명령줄 도구만으로는 빌드되지 않습니다.
+Apple Silicon 맥과 macOS 15 이상이 필요합니다. 유리 바탕은 macOS 26부터 나옵니다.
 
-```sh
-git clone https://github.com/steven0224-glitch/achird-notch.git
-cd achird-notch
-scripts/install.sh
-```
+처음 열면 노치가 스스로 펼쳐져 다섯 단계로 쓰는 법을 안내합니다. 건너뛰어도 되고, 메뉴 막대 아이콘의 **사용법 둘러보기**로 다시 볼 수 있습니다.
 
-스크립트가 앱을 빌드하고 이 맥에서 서명해 `~/Applications/achird notch.app`에 넣은 뒤 엽니다. 암호는 묻지 않습니다. 처음 열면 노치가 스스로 펼쳐져 다섯 단계로 쓰는 법을 안내합니다. 건너뛰어도 되고, 메뉴 막대 아이콘의 **사용법 둘러보기**로 다시 볼 수 있습니다.
-
-노치가 있는 Apple Silicon MacBook, macOS 27.3, Xcode 27.3에서 만들고 시험했습니다. 다른 조합은 시험하지 못했습니다.
-
-### 업데이트해도 권한이 남게 하기
-
-macOS는 권한을 앱 서명에 묶어 기억합니다. Xcode에 Apple Development 인증서가 있으면 스크립트가 그것으로 서명하고 권한이 그대로 남습니다. 인증서가 없으면 이 맥에서만 쓰는 서명을 하며, 업데이트할 때마다 macOS가 권한을 다시 물을 수 있습니다. 인증서를 만들려면 **Xcode > Settings > Accounts**에 무료 Apple ID로 로그인하고 **Manage Certificates**에서 **Apple Development**를 더합니다.
+노치가 있는 MacBook, macOS 27.3, Xcode 27.3에서 만들고 시험했습니다. 다른 조합은 시험하지 못했습니다.
 
 ### 업데이트
 
-```sh
-git pull
-scripts/install.sh
-```
-
-이전 버전은 휴지통으로 갑니다.
+앱을 종료하고 새 버전을 받아 응용 프로그램 폴더의 앱을 바꿉니다. 설정과 권한은 남습니다.
 
 ## AI 연결
 
@@ -99,7 +85,7 @@ Gemini 한도는 Antigravity CLI가 자체 로그인으로 Google에 물어 가�
 ## 제거
 
 1. **설정 > Claude 연동·Gemini 연동·GPT 연동**의 **제거…**로 훅을 지웁니다.
-2. 메뉴 막대 아이콘에서 종료하고 `~/Applications/achird notch.app`을 휴지통으로 옮깁니다.
+2. 메뉴 막대 아이콘에서 종료하고 응용 프로그램 폴더의 achird notch를 휴지통으로 옮깁니다.
 3. 데이터까지 지우려면 위의 세 폴더를 휴지통으로 옮기고 다음을 실행합니다.
 
 ```sh
@@ -107,6 +93,20 @@ defaults delete local.achird.notch
 security delete-generic-password -s local.achird.notch -a clipboard-key
 tccutil reset All local.achird.notch
 ```
+
+## 소스에서 빌드
+
+App Store의 Xcode 26 이상이 필요합니다. 설치가 끝나도록 한 번 열어 주세요. 명령줄 도구만으로는 빌드되지 않습니다.
+
+```sh
+git clone https://github.com/steven0224-glitch/achird-notch.git
+cd achird-notch
+scripts/install.sh
+```
+
+스크립트가 앱을 빌드하고 이 맥에서 서명해 `~/Applications/achird notch.app`에 넣은 뒤 엽니다. 직접 빌드한 앱은 macOS가 막지 않습니다. 업데이트하려면 `git pull` 뒤 스크립트를 다시 실행합니다. 이전 버전은 휴지통으로 갑니다.
+
+macOS는 권한을 앱 서명에 묶어 기억합니다. Xcode에 Apple Development 인증서가 있으면 스크립트가 그것으로 서명하고 권한이 남습니다. 인증서가 없으면 빌드할 때마다 권한을 다시 물을 수 있습니다. 인증서를 만들려면 **Xcode > Settings > Accounts**에 무료 Apple ID로 로그인하고 **Manage Certificates**에서 **Apple Development**를 더합니다. 내려받은 앱과 직접 빌드한 앱을 서로 바꿔도 서명이 달라져 권한을 다시 묻습니다.
 
 ## 개발
 

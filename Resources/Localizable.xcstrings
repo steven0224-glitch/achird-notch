@@ -4905,12 +4905,12 @@
         }
       }
     },
-    "로그인 항목을 찾지 못했습니다. ~/Applications의 achird notch.app으로 실행한 상태에서 다시 켜 보세요." : {
+    "로그인 항목을 찾지 못했습니다. 앱을 응용 프로그램 폴더(/Applications 또는 ~/Applications)에 넣고 실행한 상태에서 다시 켜 보세요." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Login item not found. Run achird notch.app from ~/Applications, then try again."
+            "value" : "Login item not found. Move the app to an Applications folder (/Applications or ~/Applications), open it from there, then try again."
           }
         }
       }

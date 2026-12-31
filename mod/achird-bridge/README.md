@@ -27,7 +27,7 @@ Sending never blocks the session. Every post runs from a zero-delay timer and is
 The app carries this mod in its bundle but does not install it. Run these commands (Settings > Claude shows them with the full path):
 
 ```
-claude plugin marketplace add "$HOME/Applications/achird notch.app/Contents/Resources/mod"
+claude plugin marketplace add "/Applications/achird notch.app/Contents/Resources/mod"
 claude plugin install achird-bridge@achird-local
 ```
 
