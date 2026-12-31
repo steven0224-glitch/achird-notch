@@ -6,7 +6,7 @@ public enum ClaudeReplyError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .invalidText: String(localized: "답은 1~1,000자의 일반 텍스트 한 줄로 입력하세요. 셸 명령은 Claude에서 입력하세요.")
-        case .leadingSlash: String(localized: "Claude는 /로 시작하는 노치 답장을 받지 않습니다. 경로라면 ‘경로는 /Users/…’처럼 입력하세요.")
+        case .leadingSlash: String(localized: "Claude Code는 /로 시작하는 노치 답장을 받지 않습니다. 경로라면 ‘경로는 /Users/…’처럼 입력하세요.")
         case .staleQuestion: String(localized: "질문이 바뀌었습니다. 대기 목록에서 현재 질문을 확인하세요.")
         case .unavailable: String(localized: "이 세션의 답장 연결을 기다리고 있습니다. 잠시 뒤 다시 시도하세요. 계속 연결되지 않으면 Claude에서 /reload-plugins를 실행하거나 새 세션을 여세요.")
         case .inProgress: String(localized: "이 질문에 답을 보내는 중입니다.")

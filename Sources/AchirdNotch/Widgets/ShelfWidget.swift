@@ -615,7 +615,7 @@ private struct ShelfWidgetView: View {
             if store.items.isEmpty {
                 Spacer(minLength: 0)
                 VStack(spacing: 4) {
-                    Image(systemName: "tray.and.arrow.down").font(.system(size: 18)).accessibilityHidden(true)
+                    EmptyShelfSheets()
                     Text(store.indexError == .read ? "기존 선반 목록을 읽은 뒤 다시 사용할 수 있습니다" : "파일을 노치로 끌어 놓으세요")
                 }
                 .font(.system(size: 11))
@@ -649,6 +649,46 @@ private struct ShelfWidgetView: View {
             widget.refreshMissingCache()
         }
         .quickLookPreview(Binding(get: { previewURL }, set: { [widget] in widget.setPreview($0, via: .binding) }))
+    }
+}
+
+/// 빈 선반의 종이 세 장. 포인터를 올리면 부채처럼 벌어진다.
+// uiarc 의 file-dropzone 그림에서 옮겼다(MIT, Elia Kuratli, github.com/kuratlielia/uiarc).
+private struct EmptyShelfSheets: View {
+    @State private var spread = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            sheet(side: -1)
+            sheet(side: 1)
+            sheet(side: 0)
+        }
+        .frame(width: 72, height: 34)
+        .contentShape(Rectangle())
+        .onHover { spread = $0 && !reduceMotion }
+        .animation(.spring(duration: 0.35, bounce: 0.15), value: spread)
+        .accessibilityHidden(true)
+    }
+
+    private func sheet(side: Double) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 4.5, style: .continuous)
+        return shape.fill(Color(white: side == 0 ? 0.30 : 0.22))
+            .overlay(shape.strokeBorder(.white.opacity(0.22), lineWidth: 0.5))
+            .overlay(alignment: .topLeading) {
+                VStack(alignment: .leading, spacing: 2.5) {
+                    Capsule().frame(width: 10, height: 1.5)
+                    Capsule().frame(width: 7, height: 1.5)
+                }
+                .foregroundStyle(.white.opacity(0.35))
+                .padding(4.5)
+            }
+            .overlay(alignment: .bottom) {
+                if side == 0 { Image(systemName: "arrow.down").font(.system(size: 8, weight: .bold)).foregroundStyle(.white.opacity(0.85)).padding(.bottom, 4) }
+            }
+            .frame(width: 22, height: 27)
+            .rotationEffect(.degrees(side * (spread ? 22 : 10)), anchor: .bottom)
+            .offset(x: side * (spread ? 12 : 5.5), y: side == 0 && spread ? -3 : 1)
     }
 }
 

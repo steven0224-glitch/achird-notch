@@ -9,7 +9,7 @@ final class PagingTests: XCTestCase {
         func pages(_ widgets: [WidgetID], available: CGFloat = 620) -> [[WidgetID]] {
             paginate(widgets, widths: widths, available: available, spacing: 12, groupByTask: true)
         }
-        let expected: [[WidgetID]] = [[.claude], [.gemini], [.gpt], [.shelf, .clipboard], [.music], [.system, .storage], [.battery, .weather]]
+        let expected: [[WidgetID]] = [[.claude], [.gemini], [.gpt], [.shelf, .clipboard], [.music], [.system, .storage], [.battery], [.weather]]
         XCTAssertEqual(pages(WidgetID.defaultOrder), expected)
         XCTAssertEqual(WidgetID.defaultOrder.count, WidgetID.allCases.count)
         XCTAssertEqual(Set(WidgetID.defaultOrder), Set(WidgetID.allCases))
@@ -61,6 +61,20 @@ final class PagingTests: XCTestCase {
         // target widget (.shelf for fileDrag) absent -> 0
         XCTAssertEqual(initialPage(for: .fileDrag, pages: [[.clipboard], [.music]]), 0)
         XCTAssertEqual(initialPage(for: .music, pages: []), 0)
+    }
+
+    /// 마지막으로 보던 위젯의 페이지로 돌아간다. 알림 중이거나, 처음이거나, 그 위젯을 껐으면 원래 고르던 페이지다.
+    func testReopeningPageFollowsLastWidgetExceptDuringNotices() {
+        let pages: [[WidgetID]] = [[.music, .battery], [.shelf], [.weather]]
+        for kind: ActivityKind? in [nil, .music, .musicPeek, .claude, .timer] {
+            XCTAssertEqual(reopeningPage(last: .weather, activity: kind, pages: pages), 2)
+        }
+        for kind: ActivityKind in [.taskProgress, .batteryLow, .tempAlert, .fileDrag] {
+            XCTAssertNil(reopeningPage(last: .weather, activity: kind, pages: pages))
+        }
+        XCTAssertNil(reopeningPage(last: nil, activity: .music, pages: pages))
+        XCTAssertNil(reopeningPage(last: .claude, activity: nil, pages: pages))
+        XCTAssertEqual(reopeningPage(last: .weather, activity: nil, pages: [[.weather], [.music]]), 0, "순서를 바꿔도 위젯을 따라간다")
     }
 
     /// 펼친 동안 돌릴 위젯: 보이는 페이지만, 끄는 동안은 끌려 들어오는 이웃 페이지도. 접혀 있거나 범위 밖이면 없다.

@@ -33,3 +33,23 @@ public func musicSourceOrder(from rows: [MusicSourceRow]) -> [MusicSourceKind] {
 /// `from` 줄을 `onto` 줄 위에 놓았을 때 `Array.move(fromOffsets:toOffset:)` 에 줄 목적지. 끌어 놓은 줄이 놓은 줄의 자리를 차지한다
 /// (아래로 끌면 그 줄 아래, 위로 끌면 그 줄 위).
 public func dropMoveOffset(from: Int, onto: Int) -> Int { onto > from ? onto + 1 : onto }
+
+/// 줄 전체를 끌 때 그 줄이 지금 차지할 자리. 끄는 줄의 앞 가장자리가 옆 줄의 가운데를 넘으면 자리를 바꾼다.
+/// `offset` 은 원래 자리에서 끌려간 거리(아래가 +), `heights` 는 지금 순서대로의 줄 높이.
+public func dragTarget(from: Int, offset: Double, heights: [Double]) -> Int {
+    guard heights.indices.contains(from) else { return from }
+    var target = from
+    var edge = 0.0 // 지금까지 지나온 줄의 높이
+    if offset > 0 {
+        while target + 1 < heights.count, offset > edge + heights[target + 1] / 2 {
+            target += 1
+            edge += heights[target]
+        }
+    } else {
+        while target > 0, -offset > edge + heights[target - 1] / 2 {
+            target -= 1
+            edge += heights[target]
+        }
+    }
+    return target
+}

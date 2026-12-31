@@ -18,6 +18,10 @@ public struct BatteryInfo: Equatable, Sendable {
     public var cycleCount: Int?
     public var maxCapacityPercent: Int?
     public var temperatureCelsius: Double?
+    /// 지금 Mac 이 쓰는 전력(W).
+    public var systemWatts: Double?
+    /// 배터리를 드나드는 전력(W). 들어가면 +, 나오면 -.
+    public var batteryWatts: Double?
 
     public init(percent: Int, isCharging: Bool, isPluggedIn: Bool, adapterWatts: Int? = nil,
                 minutesRemaining: Int? = nil, cycleCount: Int? = nil, maxCapacityPercent: Int? = nil,
@@ -92,7 +96,7 @@ public func makeBatteryInfo(power: [String: Any], adapter: [String: Any]?, regis
     // 센티도(°C × 100). 1 °C 미만이나 100 °C 이상은 무효 값으로 본다.
     let temperature = registryInt("Temperature").map { Double($0) / 100 }.flatMap { (1.0 ..< 100.0).contains($0) ? $0 : nil }
 
-    return BatteryInfo(
+    var info = BatteryInfo(
         percent: min(max(current * 100 / maximum, 0), 100),
         isCharging: isCharging,
         isPluggedIn: isPluggedIn,
@@ -102,6 +106,14 @@ public func makeBatteryInfo(power: [String: Any], adapter: [String: Any]?, regis
         maxCapacityPercent: maxCapacityPercent,
         temperatureCelsius: temperature
     )
+    func number(_ value: Any?) -> Double? { (value as? NSNumber).map { Double($0.int64Value) } }
+    // mW. 막 연결을 바꾼 직후에는 0 이 온다.
+    info.systemWatts = number((registry?["PowerTelemetryData"] as? [String: Any])?["SystemLoad"]).flatMap { (100 ..< 500_000).contains($0) ? $0 / 1000 : nil }
+    if let mV = number(registry?["Voltage"]), let mA = number(registry?["Amperage"]) {
+        let watts = mV * mA / 1_000_000
+        info.batteryWatts = abs(watts) < 500 ? watts : nil
+    }
+    return info
 }
 
 /// 레지스트리에 `Temperature` 가 없을 때의 대체값: "gas gauge battery" 센서들의 평균(5 ..< 80 °C 만).

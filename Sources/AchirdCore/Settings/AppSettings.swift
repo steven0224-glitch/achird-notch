@@ -5,7 +5,7 @@ public enum WidgetID: String, Codable, CaseIterable, Sendable {
     case music, battery, shelf, clipboard, weather, system, storage, claude, gemini, gpt
 
     static let defaultPages: [[WidgetID]] = [
-        [.claude], [.gemini], [.gpt], [.shelf, .clipboard], [.music], [.system, .storage], [.battery, .weather]
+        [.claude], [.gemini], [.gpt], [.shelf, .clipboard], [.music], [.system, .storage], [.battery], [.weather]
     ]
     public static let defaultOrder = defaultPages.flatMap { $0 }
     /// 한 페이지씩 차지하는 AI. 이들끼리 순서를 바꿔도 나머지 페이지는 기본 묶음을 지킨다(`AppSettings.keepsTaskPages`).
@@ -98,6 +98,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// 이 설정을 쓸 때 앱이 알던 위젯. 읽을 때 여기 없는 위젯은 켜서 병합하고, 병합한 뒤에는 늘 모든 위젯이다(`knownActivities` 와 같은 방식).
     public var knownWidgets: Set<WidgetID> = Set(WidgetID.allCases)
     public var expandTrigger: ExpandTrigger = .hover
+    /// 다시 펼치면 마지막으로 보던 탭으로 연다. 끄면 재생 중인 음악처럼 지금 하는 일에 맞는 탭으로 연다.
+    public var reopensLastPage = true
     public var notchHotkey: Hotkey = .notchDefault
     public var hoverDelay: Double = 0.15
     public var collapseDelay: Double = 0.3
@@ -161,6 +163,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var hapticsEnabled = true
     /// 노치 패널과 클립보드 선택 창을 화면 공유·녹화에서 뺀다(`sharingType = .none`).
     public var hideFromCapture = false
+    /// 메뉴바 아이콘. 꺼도 노치를 오른쪽 클릭하면 같은 메뉴가 나온다.
+    public var menuBarIconVisible = true
     /// 노치 패널을 화면에서 숨긴다. 메뉴·설정에서 끄거나 앱을 다시 열 때까지 유지한다.
     public var presentationMode = false
     /// Claude Code 연동(훅 서버·거품·페이지). 끄면 서버를 닫는다.
@@ -182,6 +186,13 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var geminiLimitNotice = true
     /// 노치에서 승인 카드를 띄울 Antigravity 도구 목록. 기본은 터미널 실행(`run_command`)만.
     public var geminiApprovalTools: Set<String> = ["run_command"]
+
+    /// 페이지를 열면 코딩 작업 대신 그 회사의 채팅 웹 화면이 나오는 AI.
+    public var chatAgents: Set<WidgetID> = []
+    /// 페이지를 열면 코딩 작업 대신 앱에서 나눈 채팅 목록이 나오는 AI(ChatGPT·Gemini).
+    public var threadAgents: Set<WidgetID> = []
+    /// 노치에 띄우지 않을 음악 앱(`MusicApps` 의 번들 ID 또는 `MusicApps.other`).
+    public var mutedMusicApps: Set<String> = []
 
     /// Codex(GPT) 연동(세션 기록 감시·훅·거품·페이지)과 자동 펼침·끝남·한도 알림.
     public var gptEnabled = true
@@ -235,7 +246,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case widgetOrder, widgetOrderVersion, enabledWidgets, knownWidgets, expandTrigger, notchHotkey, hoverDelay, collapseDelay, launchAtLogin
+        case widgetOrder, widgetOrderVersion, enabledWidgets, knownWidgets, expandTrigger, reopensLastPage, notchHotkey, hoverDelay, collapseDelay, launchAtLogin
         case activityPriority, enabledActivities, knownActivities, hiddenBubbles, musicSourceOrder, musicArtworkGlow, musicLyricsEnabled
         case clipboardMaxItems, clipboardIgnoreConcealed, clipboardIgnoredBundleIDs
         case clipboardAutoClearMinutes, clipboardClearOnLockOrSleep, cleanURLEnabled
@@ -245,9 +256,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
         case shelfRetentionHours, shelfAddsCaptures, shelfWatchesDownloads
         case ocrLanguages, ocrHotkey, mediaJPEGQuality, mediaMaxPixel
         case showWindowOutline, warnOtherNotchApps, displayPreference
-        case notchMaterial, hapticsEnabled, hideFromCapture, presentationMode
+        case notchMaterial, hapticsEnabled, hideFromCapture, menuBarIconVisible, presentationMode
         case claudeEnabled, claudeAutoExpand, claudeDoneNotice, claudeLimitNotice
-        case geminiEnabled, geminiAutoExpand, geminiDoneNotice, geminiLimitNotice, geminiApprovalTools
+        case chatAgents, threadAgents, mutedMusicApps, geminiEnabled, geminiAutoExpand, geminiDoneNotice, geminiLimitNotice, geminiApprovalTools
         case gptEnabled, gptAutoExpand, gptDoneNotice, gptLimitNotice
         // Stage 3
         case audioEnabled, appVolumes, mutedApps, eqByDevice, spatialMode, eightD, surround
@@ -317,6 +328,11 @@ public struct AppSettings: Codable, Equatable, Sendable {
         set(\.notchMaterial, .notchMaterial)
         set(\.hapticsEnabled, .hapticsEnabled)
         set(\.hideFromCapture, .hideFromCapture)
+        set(\.menuBarIconVisible, .menuBarIconVisible)
+        set(\.reopensLastPage, .reopensLastPage)
+        set(\.chatAgents, .chatAgents)
+        set(\.threadAgents, .threadAgents)
+        set(\.mutedMusicApps, .mutedMusicApps)
         set(\.presentationMode, .presentationMode)
         set(\.claudeEnabled, .claudeEnabled)
         set(\.claudeAutoExpand, .claudeAutoExpand)

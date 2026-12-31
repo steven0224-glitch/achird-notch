@@ -98,9 +98,9 @@ extension WidgetID {
         case .weather: String(localized: "날씨")
         case .system: String(localized: "시스템 상태")
         case .storage: String(localized: "저장공간")
-        case .claude: "Claude"
-        case .gemini: "Gemini"
-        case .gpt: "GPT"
+        case .claude: "Claude Code"
+        case .gemini: AgentBrand.gemini.name
+        case .gpt: AgentBrand.gpt.name
         }
     }
 }
@@ -120,16 +120,16 @@ extension ActivityKind {
         case .caffeine: String(localized: "잠자기 방지")
         case .timer: String(localized: "타이머")
         case .earphone: String(localized: "이어폰 연결")
-        case .claude: String(localized: "Claude 작업")
-        case .gemini: String(localized: "Gemini 작업")
-        case .gpt: String(localized: "GPT 작업")
+        case .claude: String(localized: "Claude Code 작업")
+        case .gemini: String(localized: "Antigravity 작업")
+        case .gpt: String(localized: "Codex 작업")
         }
     }
 
     var detail: String {
         switch self {
         case .fileDrag: String(localized: "파일을 끌고 노치 근처에 오면 \"여기에 놓기\", 담거나 다운로드가 끝나면 잠깐")
-        case .taskProgress: String(localized: "글자 추출·용량 줄이기·DMG 설치 진행과 타이머·Claude·Gemini·GPT 끝남·비·눈 알림")
+        case .taskProgress: String(localized: "글자 추출·용량 줄이기·DMG 설치 진행과 타이머·Claude Code·Antigravity·Codex 끝남·비·눈 알림")
         case .batteryLow: String(localized: "20%·10% 이하일 때")
         case .tempAlert: String(localized: "온도 기준은 \"시스템·저장공간\"에서 정합니다. 기본 꺼짐")
         case .power: String(localized: "전원 연결·분리, 충전 시작 때 배터리 %")
@@ -140,9 +140,9 @@ extension ActivityKind {
         case .caffeine: String(localized: "잠자기 방지를 켠 동안 노치 왼쪽 위성에 컵. 포인터를 올리면 남은 시간")
         case .timer: String(localized: "도는 동안 노치 왼쪽 위성에 남은 분. 켜는 곳은 펼친 노치 오른쪽 위와 메뉴바")
         case .earphone: String(localized: "블루투스 이어폰·스피커가 연결되면 이름과 배터리 %를 5초쯤. 배터리는 기종에 따라 나오지 않습니다")
-        case .claude: String(localized: "Claude Code 세션이 일하거나 승인을 기다리는 동안 노치 왼쪽 위성에 세션 수. 누르면 Claude 페이지")
-        case .gemini: String(localized: "Antigravity(Gemini) 세션이 일하거나 승인을 기다리는 동안 노치 왼쪽 위성에 세션 수. 누르면 Gemini 페이지")
-        case .gpt: String(localized: "Codex(GPT) 세션이 일하거나 승인을 기다리는 동안 노치 왼쪽 위성에 세션 수. 누르면 GPT 페이지")
+        case .claude: String(localized: "Claude Code 세션이 일하거나 승인을 기다리는 동안 노치 왼쪽 위성에 세션 수. 누르면 Claude Code 페이지")
+        case .gemini: String(localized: "Antigravity 세션이 일하거나 승인을 기다리는 동안 노치 왼쪽 위성에 세션 수. 누르면 Antigravity 페이지")
+        case .gpt: String(localized: "Codex 세션이 일하거나 승인을 기다리는 동안 노치 왼쪽 위성에 세션 수. 누르면 Codex 페이지")
         }
     }
 }
@@ -201,43 +201,134 @@ struct ReorderRow: Identifiable {
     var isOn: Bool
 }
 
-/// 손잡이(≡)를 끌어 놓거나 위·아래 단추로 순서를 바꾸고 스위치로 켜고 끄는 목록.
+/// 줄 아무 데나 잡아 끌면 그 줄이 포인터를 따라오고 다른 줄이 비켜서는 목록. 스위치로 켜고 끈다.
+/// 끌지 못하는 사용자는 오른쪽 클릭 메뉴와 손쉬운 사용 동작으로 옮긴다.
+/// 움직임(1:1 로 따라오기, 비켜서기, 강성 1156·감쇠 68 의 착지, 들린 줄 바탕)은 uiarc `reorderable-list`(MIT, Elia Kuratli)를 SwiftUI 로 옮긴 것이다.
 struct ReorderableToggleRows: View {
     let rows: [ReorderRow]
     let onToggle: (String, Bool) -> Void
     let onMove: (IndexSet, Int) -> Void
 
+    private struct Lift: Equatable {
+        var id: String
+        var offset: CGFloat
+        var landing = false
+    }
+
+    @State private var lift: Lift?
+    @State private var heights: [String: CGFloat] = [:]
+    @State private var hovered: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let space = "reorder"
+    private static let settle = Animation.interpolatingSpring(stiffness: 1156, damping: 68)
+
+    private var from: Int? { lift.flatMap { lift in rows.firstIndex { $0.id == lift.id } } }
+    private var target: Int? {
+        guard let lift, let from else { return nil }
+        return dragTarget(from: from, offset: lift.offset, heights: rows.map { heights[$0.id] ?? 0 })
+    }
+
     var body: some View {
-        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-            HStack(spacing: 8) {
-                Image(systemName: "line.3.horizontal").foregroundStyle(.tertiary).accessibilityHidden(true)
-                    .contentShape(Rectangle())
-                    .draggable(row.id) { Text(row.title).padding(4) }
-                Toggle(isOn: Binding(get: { row.isOn }, set: { onToggle(row.id, $0) })) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(row.title)
-                        if let detail = row.detail {
-                            Text(detail).font(.caption).foregroundStyle(.secondary)
-                        }
+        let from = from, target = target
+        VStack(spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                let lifted = lift?.id == row.id
+                line(row, index: index, lifted: lifted)
+                    .overlay(alignment: .top) {
+                        Divider().opacity(showsDivider(index, from: from, target: target) ? 0.7 : 0)
                     }
-                }
-                Button { onMove([index], index - 1) } label: { Image(systemName: "chevron.up") }
-                    .disabled(index == 0)
-                    .help("위로")
-                    .accessibilityLabel("\(row.title) 위로 옮기기")
-                Button { onMove([index], index + 2) } label: { Image(systemName: "chevron.down") }
-                    .disabled(index == rows.count - 1)
-                    .help("아래로")
-                    .accessibilityLabel("\(row.title) 아래로 옮기기")
-            }
-            .buttonStyle(.borderless)
-            .dropDestination(for: String.self) { ids, _ in
-                // 다른 앱에서 끌어온 글자는 줄 id 와 맞지 않아 무시된다.
-                guard let id = ids.first, let from = rows.firstIndex(where: { $0.id == id }), from != index else { return false }
-                onMove([from], dropMoveOffset(from: from, onto: index))
-                return true
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights[row.id] = $0 }
+                    .offset(y: lifted ? lift?.offset ?? 0 : aside(index, from: from, target: target))
+                    .animation(lifted || lift == nil || reduceMotion ? nil : Self.settle, value: target)
+                    .zIndex(lifted ? 1 : 0)
             }
         }
+        .coordinateSpace(.named(Self.space))
+        .padding(.vertical, -8)
+    }
+
+    private func line(_ row: ReorderRow, index: Int, lifted: Bool) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "line.3.horizontal")
+                .foregroundStyle(lifted || hovered == row.id ? .secondary : .tertiary)
+                .accessibilityHidden(true)
+            Toggle(isOn: Binding(get: { row.isOn }, set: { onToggle(row.id, $0) })) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(row.title)
+                    if let detail = row.detail {
+                        Text(detail).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .accessibilityAction(named: Text("위로")) { move(index, by: -1) }
+            .accessibilityAction(named: Text("아래로")) { move(index, by: 1) }
+        }
+        .padding(.vertical, 9)
+        .background {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(lifted ? AnyShapeStyle(.background) : AnyShapeStyle(.primary.opacity(hovered == row.id && lift == nil ? 0.05 : 0)))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.accentColor.opacity(lifted ? 0.14 : 0)))
+                .shadow(color: .black.opacity(lifted ? 0.22 : 0), radius: 8, y: 3)
+                .padding(.horizontal, -8)
+        }
+        .contentShape(Rectangle().inset(by: -4))
+        .onHover { inside in
+            if inside { hovered = row.id } else if hovered == row.id { hovered = nil }
+        }
+        .pointerStyle(lifted ? .grabActive : .grabIdle)
+        .gesture(DragGesture(minimumDistance: 3, coordinateSpace: .named(Self.space))
+            .onChanged { drag in
+                if lift?.landing == true { land() } // 놓인 줄이 자리를 잡기 전에 다시 잡았다.
+                lift = Lift(id: row.id, offset: drag.translation.height)
+            }
+            .onEnded { _ in drop() })
+        .contextMenu {
+            Button("위로") { move(index, by: -1) }.disabled(index == 0)
+            Button("아래로") { move(index, by: 1) }.disabled(index == rows.count - 1)
+        }
+    }
+
+    /// 들린 줄과 그 바로 아래에는 선을 긋지 않는다.
+    private func showsDivider(_ index: Int, from: Int?, target: Int?) -> Bool {
+        guard let from, let target else { return index > 0 }
+        guard index != from else { return false }
+        let place = index + (index > from && index <= target ? -1 : index < from && index >= target ? 1 : 0)
+        return place > 0 && place != target + 1
+    }
+
+    /// 들린 줄이 지나간 만큼 비켜서는 거리.
+    private func aside(_ index: Int, from: Int?, target: Int?) -> CGFloat {
+        guard let from, let target else { return 0 }
+        let height = heights[rows[from].id] ?? 0
+        return index > from && index <= target ? -height : index < from && index >= target ? height : 0
+    }
+
+    private func drop() {
+        guard let from, let target else { return lift = nil }
+        let slot = target > from ? rows[(from + 1) ... target].reduce(0) { $0 + (heights[$1.id] ?? 0) }
+            : -rows[target ..< from].reduce(0) { $0 + (heights[$1.id] ?? 0) }
+        guard !reduceMotion else { return land() }
+        withAnimation(Self.settle) {
+            lift?.offset = slot
+            lift?.landing = true
+        } completion: {
+            if lift?.landing == true { land() }
+        }
+    }
+
+    /// 실제 순서를 바꾼다. 화면의 줄은 이미 그 자리에 있으므로 움직이지 않는다.
+    private func land() {
+        guard let from, let target else { return lift = nil }
+        withTransaction(Transaction(animation: nil)) {
+            lift = nil
+            if from != target { onMove([from], dropMoveOffset(from: from, onto: target)) }
+        }
+    }
+
+    private func move(_ index: Int, by step: Int) {
+        guard rows.indices.contains(index + step) else { return }
+        withAnimation(reduceMotion ? nil : Self.settle) { onMove([index], dropMoveOffset(from: index, onto: index + step)) }
     }
 }
 

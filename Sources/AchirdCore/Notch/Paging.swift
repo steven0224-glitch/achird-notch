@@ -40,6 +40,14 @@ public func initialPage(for activity: ActivityKind?, pages: [[WidgetID]]) -> Int
     return pages.firstIndex { $0.contains(target) } ?? 0
 }
 
+/// 노치를 다시 펼칠 때 돌아갈, 마지막으로 보던 위젯의 페이지. 알림이 떠 있으면 그 알림의 페이지가 먼저라 nil 이다.
+public func reopeningPage(last: WidgetID?, activity: ActivityKind?, pages: [[WidgetID]]) -> Int? {
+    switch activity {
+    case .taskProgress, .batteryLow, .tempAlert, .fileDrag: nil
+    default: last.flatMap { id in pages.firstIndex { $0.contains(id) } }
+    }
+}
+
 /// 한 번 넘기면 이웃 한 곳으로 간다. 첫 페이지의 이전은 마지막, 마지막의 다음은 첫 페이지다.
 public func adjacentPage(to page: Int, step: Int, count: Int) -> Int {
     guard count > 1 else { return 0 }

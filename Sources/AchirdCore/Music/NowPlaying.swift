@@ -58,7 +58,7 @@ public struct NowPlaying: Equatable, Sendable {
 
     /// 일반 시스템 출처에는 브라우저 동영상이나 로컬 녹음도 섞인다. 이 경우 사용자가 곡별로 조회한다.
     public var looksUpLyricsAutomatically: Bool {
-        source == .pear || [PearClient.bundleID, "com.apple.Music", "com.spotify.client"].contains(appBundleID ?? "")
+        source == .pear || appBundleID == PearClient.bundleID || MusicApps.musicIDs.contains(appBundleID ?? "")
     }
 }
 

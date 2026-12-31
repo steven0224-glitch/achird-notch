@@ -246,7 +246,7 @@ public struct GeminiDBRecord: Equatable, Sendable {
         self.appDataDir = appDataDir
     }
 
-    /// 표시 제목: 사용자/요약 제목 → 프리뷰 앞부분 → 폴더명 → "Gemini 대화".
+    /// 표시 제목: 사용자/요약 제목 → 프리뷰 앞부분 → 폴더명 → "Antigravity 대화".
     public var displayTitle: String {
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmedTitle.isEmpty { return trimmedTitle }
@@ -254,7 +254,7 @@ public struct GeminiDBRecord: Equatable, Sendable {
             .split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
         if !trimmedPreview.isEmpty { return trimmedPreview }
         if let folder = workspaceName { return folder }
-        return String(localized: "Gemini 대화")
+        return String(localized: "Antigravity 대화")
     }
 
     public var workspaceName: String? {

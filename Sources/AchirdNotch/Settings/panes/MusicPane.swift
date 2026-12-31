@@ -29,6 +29,18 @@ struct MusicPane: View {
             }
 
             Section {
+                ForEach(MusicApps.known.filter { MusicPlayers.icon($0.id) != nil }) { app in
+                    appRow(app.id, icon: Image(nsImage: MusicPlayers.icon(app.id) ?? NSImage()), title: Text(verbatim: app.name))
+                }
+                appRow(MusicApps.other, icon: Image(systemName: "globe"), title: Text("브라우저와 그 밖의 앱"))
+            } header: {
+                Text("재생을 보일 앱")
+            } footer: {
+                FootNote(String(localized: "이 Mac에 있는 앱입니다. 끈 앱에서 재생하는 것은 노치에 나오지 않습니다. 설치하면 여기에 추가되는 앱: \(missingApps)"))
+            }
+            .disabled(!store.settings.musicSourceOrder.contains(.nowPlaying))
+
+            Section {
                 Toggle("앨범아트 글로우", isOn: $store.settings.musicArtworkGlow)
             } header: {
                 Text("앨범아트")
@@ -41,7 +53,7 @@ struct MusicPane: View {
             } header: {
                 Text("가사")
             } footer: {
-                FootNote(String(localized: "LRCLIB에서 가사를 찾고, 한글 원문이나 시간표가 필요하면 NetEase Cloud Music에서도 찾습니다. Pear 곡은 YouTube의 영문 곡명으로도 확인합니다. 두 곳에서 찾지 못하면 손쉬운 사용이 허용된 경우 Pear에 열려 있는 가사 탭을 읽습니다. 브라우저의 음악은 ‘이 곡 가사 찾기’를 눌러 조회합니다."))
+                FootNote(String(localized: "LRCLIB에서 가사를 찾고, 한글 원문이나 시간표가 필요하면 NetEase Cloud Music에서도 찾습니다. Pear 곡은 YouTube의 영문 곡명으로도 확인합니다. 두 곳에서 찾지 못하면 \(PermissionKind.accessibility.title) 권한이 있을 때 Pear에 열려 있는 가사 탭을 읽습니다. 브라우저의 음악은 ‘이 곡 가사 찾기’를 눌러 조회합니다."))
             }
 
             Section("Pear (YouTube Music)") {
@@ -64,7 +76,18 @@ struct MusicPane: View {
                 LabeledContent("상태") { Text(coordinator.systemState).foregroundStyle(.secondary) }
             }
         }
-        .navigationTitle("음악")
+    }
+
+    private var missingApps: String {
+        MusicApps.known.filter { $0.isMusic && MusicPlayers.icon($0.id) == nil }.map(\.name).joined(separator: ", ")
+    }
+
+    private func appRow(_ id: String, icon: Image, title: Text) -> some View {
+        Toggle(isOn: Binding { !store.settings.mutedMusicApps.contains(id) } set: { on in
+            if on { store.settings.mutedMusicApps.remove(id) } else { store.settings.mutedMusicApps.insert(id) }
+        }) {
+            Label { title } icon: { icon.resizable().scaledToFit().frame(width: 20, height: 20).foregroundStyle(.secondary) }
+        }
     }
 
     private var statusColor: Color {

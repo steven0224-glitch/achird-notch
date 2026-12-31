@@ -42,7 +42,7 @@ struct ClaudeDayView: View {
 
     @ViewBuilder private func content(_ day: ClaudeDayLog.Summary) -> some View {
         if day.isEmpty {
-            Text("오늘은 아직 기록이 없습니다. Claude가 일을 시작하면 여기에 쌓입니다.")
+            Text("오늘은 아직 기록이 없습니다. Claude Code가 일을 시작하면 여기에 쌓입니다.")
                 .foregroundStyle(.notchTertiary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {

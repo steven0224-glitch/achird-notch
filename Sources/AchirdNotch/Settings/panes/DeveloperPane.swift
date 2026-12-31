@@ -27,7 +27,6 @@ struct DeveloperPane: View {
                 FootNote(String(localized: "노치 창이 차지하는 영역을 빨간 선으로 보입니다. 다른 노치 앱과 겹치는지 볼 때 씁니다."))
             }
         }
-        .navigationTitle("개발자")
         .task {
             while !Task.isCancelled {
                 let latest = services.eventLog.recentLines

@@ -29,6 +29,16 @@ public struct BatteryTrend: Codable, Equatable, Sendable {
         min(Self.window, max(Self.shortestSpan, samples.first.map { now.timeIntervalSince($0.at) } ?? 0))
     }
 
+    /// `seconds` 전과 비교한 잔량 변화(%포인트). 기록이 그만큼 길지 않으면 nil.
+    public func change(over seconds: TimeInterval, percent: Int, now: Date) -> Int? {
+        let then = now - seconds
+        guard let i = samples.lastIndex(where: { $0.at <= then }) else { return nil }
+        let before = samples[i], next = i + 1 < samples.count ? samples[i + 1] : Sample(at: now, percent: percent, charging: before.charging)
+        let gap = next.at.timeIntervalSince(before.at)
+        let t = gap > 0 ? then.timeIntervalSince(before.at) / gap : 0
+        return percent - Int((Double(before.percent) + Double(next.percent - before.percent) * t).rounded())
+    }
+
     public func points(percent: Int, charging: Bool, now: Date) -> [Point] {
         let span = span(now: now), start = now - span
         let line = samples.filter { $0.at < now } + [Sample(at: now, percent: percent, charging: charging)]
@@ -41,4 +51,12 @@ public struct BatteryTrend: Codable, Equatable, Sendable {
             return Point(x: 0, y: (Double(s.percent) + Double(next.percent - s.percent) * t) / 100, charging: s.charging)
         }
     }
+}
+
+/// 꺾은선의 `x` 자리 값. 점 사이는 곧은 선으로 잇고, 선이 닿지 않는 곳은 nil.
+public func trendValue(at x: Double, in points: [(x: Double, y: Double)]) -> Double? {
+    guard let next = points.firstIndex(where: { $0.x >= x }) else { return nil }
+    guard next > 0 else { return points[0].x == x ? points[0].y : nil }
+    let a = points[next - 1], b = points[next]
+    return b.x > a.x ? a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x) : b.y
 }

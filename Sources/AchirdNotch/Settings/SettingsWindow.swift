@@ -2,9 +2,8 @@ import AchirdCore
 import AppKit
 import SwiftUI
 
-// Adapted from TheBoredTeam/boring.notch @b7611bb boringNotch/components/Settings/SettingsWindowController.swift, SettingsView.swift (GPL-3.0):
-//   `NSWindow` + `NSHostingView` 로 설정 창을 직접 만들고 이미 열려 있으면 앞으로 가져오는 구조, `NavigationSplitView` +
-//   `List(selection:)` 사이드바 구성(`.toolbar(removing: .sidebarToggle)`, 고정 열 폭). 활성화 정책 전환(.regular)은 가져오지 않았다(LSUIElement 유지).
+// Adapted from TheBoredTeam/boring.notch @b7611bb boringNotch/components/Settings/SettingsWindowController.swift (GPL-3.0):
+//   `NSWindow` + `NSHostingView` 로 설정 창을 직접 만들고 이미 열려 있으면 앞으로 가져오는 구조. 활성화 정책 전환(.regular)은 가져오지 않았다(LSUIElement 유지).
 
 enum SettingsPaneID: String, CaseIterable, Identifiable {
     case general, permissions, widgets, activities, music, audio, clipboard, weather, system, shelf, ai, claude, gemini, gpt, developer
@@ -23,9 +22,9 @@ enum SettingsPaneID: String, CaseIterable, Identifiable {
         case .system: String(localized: "시스템·저장공간")
         case .shelf: String(localized: "선반")
         case .ai: String(localized: "AI 연결")
-        case .claude: String(localized: "Claude 연동")
-        case .gemini: String(localized: "Gemini 연동")
-        case .gpt: String(localized: "GPT 연동")
+        case .claude: "Claude Code"
+        case .gemini: AgentBrand.gemini.name
+        case .gpt: AgentBrand.gpt.name
         case .developer: String(localized: "개발자")
         case .audio: String(localized: "오디오")
         }
@@ -52,22 +51,6 @@ enum SettingsPaneID: String, CaseIterable, Identifiable {
     }
 }
 
-private extension SettingsPaneID {
-    var tileColor: Color {
-        switch self {
-        case .general, .system, .developer: Color(nsColor: .systemGray)
-        case .permissions, .gemini, .shelf: .blue
-        case .widgets, .ai: .indigo
-        case .activities: .purple
-        case .claude: ClaudeBubbleView.orange
-        case .music, .audio: .pink
-        case .clipboard: .teal
-        case .gpt: Color(red: 0.20, green: 0.60, blue: 0.56) // 흰 표시가 보이게 상표 색보다 어둡다.
-        case .weather: .cyan
-        }
-    }
-}
-
 /// 창을 닫았다 열어도 보던 화면이 남게 컨트롤러가 들고 있는 선택 상태.
 @MainActor @Observable
 final class SettingsNavigation {
@@ -79,61 +62,94 @@ struct SettingsRootView: View {
     @Bindable var navigation: SettingsNavigation
     let showFaceTest: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @FocusState private var sidebarFocused: Bool
+    @Namespace private var chosen
+    @State private var hovered: SettingsPaneID?
+
+    /// 왼쪽 메뉴의 묶음. 제목 없이 간격으로만 나눈다.
+    private static let groups: [[SettingsPaneID]] = [
+        [.general, .permissions], [.widgets, .activities], [.ai, .claude, .gemini, .gpt],
+        [.music, .audio, .clipboard, .shelf, .weather, .system], [.developer],
+    ]
+
     var body: some View {
-        NavigationSplitView {
-            List(selection: $navigation.pane) {
-                Section("일반") {
-                    paneRow(.general)
-                    paneRow(.permissions)
-                }
-                Section("노치") {
-                    paneRow(.widgets)
-                    paneRow(.activities)
-                }
-                Section("AI") {
-                    paneRow(.ai)
-                    paneRow(.claude)
-                    paneRow(.gemini)
-                    paneRow(.gpt)
-                }
-                Section("기능") {
-                    paneRow(.music)
-                    paneRow(.audio)
-                    paneRow(.clipboard)
-                    paneRow(.shelf)
-                    paneRow(.weather)
-                    paneRow(.system)
-                }
-                Section("기타") {
-                    paneRow(.developer)
-                }
+        HStack(spacing: 0) {
+            sidebar
+            VStack(alignment: .leading, spacing: 0) {
+                Text(navigation.pane.title)
+                    .font(.system(size: 20, weight: .bold))
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(EdgeInsets(top: 18, leading: 24, bottom: 0, trailing: 24))
+                detail.frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .listStyle(.sidebar)
-            .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 240)
-            .toolbar(removing: .sidebarToggle)
-        } detail: {
-            detail.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .ignoresSafeArea()
         .frame(minWidth: 720, minHeight: 480)
     }
 
-    @ViewBuilder private func paneRow(_ pane: SettingsPaneID) -> some View {
-        Label {
-            Text(pane.title)
-        } icon: {
-            // 기호마다 크기가 달라 줄 높이와 글자 사이가 들쭉날쭉해지므로 같은 칸에 넣는다.
-            Group {
-                switch pane {
-                case .claude: ClaudeMark(size: 11)
-                case .gpt: GPTMark(size: 12)
-                default: Image(systemName: pane.symbol).font(.system(size: 10.5, weight: .semibold))
+    /// 창 안에 떠 있는 유리판. 닫기 단추도 이 판 위에 놓인다.
+    private var sidebar: some View {
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        return ScrollView {
+            VStack(spacing: 11) {
+                ForEach(Self.groups, id: \.self) { group in
+                    VStack(spacing: 1) { ForEach(group) { paneRow($0) } }
                 }
             }
-            .foregroundStyle(.white)
-            .frame(width: 20, height: 20)
-            .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(pane.tileColor.gradient))
+            .padding(EdgeInsets(top: 0, leading: 8, bottom: 8, trailing: 8))
         }
-        .tag(pane)
+        .scrollIndicators(.never)
+        .scrollBounceBehavior(.basedOnSize)
+        .padding(.top, 42)
+        .frame(width: 196)
+        .modifier(SidebarGlass(shape: shape))
+        .clipShape(shape)
+        .padding(8)
+        .focusable()
+        .focusEffectDisabled()
+        .focused($sidebarFocused)
+        .onMoveCommand { direction in
+            let all = Self.groups.flatMap { $0 }
+            guard let now = all.firstIndex(of: navigation.pane), direction == .up || direction == .down else { return }
+            let next = now + (direction == .down ? 1 : -1)
+            if all.indices.contains(next) { navigation.pane = all[next] }
+        }
+        .onAppear { sidebarFocused = true }
+    }
+
+    private func paneRow(_ pane: SettingsPaneID) -> some View {
+        let on = navigation.pane == pane
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        return Button {
+            navigation.pane = pane
+            sidebarFocused = true
+        } label: {
+            HStack(spacing: 8) {
+                Group {
+                    switch pane {
+                    case .claude: ClaudeMark(size: 13)
+                    case .gpt: GPTMark(size: 14)
+                    default: Image(systemName: pane.symbol).font(.system(size: 14, weight: .medium))
+                    }
+                }
+                .foregroundStyle(on ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(Color.primary.opacity(0.65)))
+                .frame(width: 22)
+                Text(pane.title).font(.system(size: 13, weight: on ? .semibold : .regular)).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 9)
+            .frame(height: 29)
+            .background {
+                if on { shape.fill(.primary.opacity(0.10)).matchedGeometryEffect(id: "pane", in: chosen) }
+                else if hovered == pane { shape.fill(.primary.opacity(0.05)) }
+            }
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 ? pane : hovered == pane ? nil : hovered }
+        .animation(reduceMotion ? nil : .spring(duration: 0.2, bounce: 0), value: on)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     @ViewBuilder private var detail: some View {
@@ -153,6 +169,19 @@ struct SettingsRootView: View {
         case .gpt: GPTPane(store: services.settings, center: services.gpt, connection: services.claude, log: { services.eventLog.log("gpt", $0, $1) })
         case .developer: DeveloperPane(store: services.settings, services: services)
         case .audio: AudioSettingsPane(store: services.settings, center: services.audioEngine.center, permissions: services.permissions)
+        }
+    }
+}
+
+/// macOS 26 부터는 유리, 그 전에는 사이드바 재질.
+private struct SidebarGlass: ViewModifier {
+    let shape: RoundedRectangle
+
+    func body(content: Content) -> some View {
+        if #available(macOS 26, *) {
+            content.glassEffect(.regular, in: shape)
+        } else {
+            content.background(.regularMaterial, in: shape).overlay(shape.strokeBorder(.primary.opacity(0.08), lineWidth: 0.5))
         }
     }
 }
@@ -179,8 +208,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             hosting.sizingOptions = []
             let window = NSWindow(contentViewController: hosting)
             window.title = String(localized: "achird notch 설정")
-            window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
-            window.setContentSize(NSSize(width: 800, height: 580))
+            window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+            window.titlebarAppearsTransparent = true
+            window.titleVisibility = .hidden
+            window.setContentSize(NSSize(width: 820, height: 600))
             window.minSize = NSSize(width: 720, height: 480)
             window.isReleasedWhenClosed = false
             window.delegate = self

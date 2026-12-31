@@ -123,6 +123,15 @@ final class BatteryParseTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(b.temperatureCelsius), 30.58, accuracy: 0.001)
     }
 
+    func testWattsFromRegistry() throws {
+        let registry: [String: Any] = ["Voltage": 12_000, "Amperage": -1_500, "PowerTelemetryData": ["SystemLoad": 17_505]]
+        let b = try XCTUnwrap(makeBatteryInfo(power: power(), adapter: nil, registry: registry))
+        XCTAssertEqual(try XCTUnwrap(b.systemWatts), 17.505, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(b.batteryWatts), -18, accuracy: 0.001)
+        let idle = try XCTUnwrap(makeBatteryInfo(power: power(), adapter: nil, registry: ["PowerTelemetryData": ["SystemLoad": 0]]))
+        XCTAssertNil(idle.systemWatts)
+    }
+
     func testImplausibleTemperatureAndZeroDesignAreNil() throws {
         let registry: [String: Any] = ["Temperature": 0, "AppleRawMaxCapacity": 100, "DesignCapacity": 0]
         let b = try XCTUnwrap(makeBatteryInfo(power: power(), adapter: nil, registry: registry))

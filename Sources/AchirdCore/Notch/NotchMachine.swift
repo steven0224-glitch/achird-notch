@@ -29,9 +29,9 @@ public enum NotchEvent: Equatable, Sendable {
 
 /// 펼친 노치를 잠시 붙잡아 두는 이유. 이유마다 따로 켜고 끈다(같은 이유를 두 번 켜도 하나).
 /// `quickLook` = 선반 항목 미리보기 창, `share` = 선반 항목 AirDrop 창, `claudeApproval` = 답을 기다리는 Claude 승인·질문 카드,
-/// `tour` = 처음 켠 사람의 둘러보기, `keyboard` = 단축키로 펼침(포인터가 밖에 있어도 접지 않는다. 포인터가 들어오거나 바깥을 누르거나 접히면 저절로 풀린다).
+/// `chat` = 노치 안 채팅 웹 화면이 키 입력을 받는 동안, `tour` = 처음 켠 사람의 둘러보기, `keyboard` = 단축키로 펼침(포인터가 밖에 있어도 접지 않는다. 포인터가 들어오거나 바깥을 누르거나 접히면 저절로 풀린다).
 public enum NotchHold: Hashable, Sendable {
-    case menu, quickLook, share, lyrics, claudeApproval, claudeReply, claudeAnswered, geminiApproval, gptApproval, keyboard, tour
+    case menu, quickLook, share, lyrics, chat, claudeApproval, claudeReply, claudeAnswered, geminiApproval, gptApproval, keyboard, tour
 
     /// 끝 알림을 놓쳐 노치가 영영 열린 채 남지 않도록 컨트롤러가 이 시간(초) 뒤 스스로 푼다.
     /// AirDrop 창은 닫힘 알림이 확실하지 않아 짧게, 미리보기·메뉴는 읽는 동안 끊기지 않게 길게.
@@ -42,7 +42,7 @@ public enum NotchHold: Hashable, Sendable {
         case .geminiApproval, .gptApproval: 125
         case .claudeApproval: 340
         case .claudeAnswered: 5
-        case .menu, .quickLook, .lyrics, .claudeReply, .keyboard, .tour: 1800
+        case .menu, .quickLook, .lyrics, .chat, .claudeReply, .keyboard, .tour: 1800
         }
     }
 }
@@ -54,6 +54,8 @@ public struct NotchMachine {
     public var trigger: ExpandTrigger
     public var currentActivity: ActivityKind?
     public var initialPageProvider: (ActivityKind?) -> Int
+    /// 마우스 올림·클릭·단축키로 펼칠 때 `initialPageProvider` 보다 먼저 묻는다(마지막으로 보던 페이지). `expandRequested` 는 정해진 페이지로 가므로 묻지 않는다.
+    public var reopeningPageProvider: (ActivityKind?) -> Int? = { _ in nil }
     /// 핀 단추로 고정했다. 펼친 동안만 참이고(드롭 존을 거쳐도 남는다) 핀 단추·Esc·숨김(Esc)으로 풀린다. 저장하지 않는다.
     public private(set) var pinned = false
     /// 고정했거나 답을 기다리던(승인·질문 카드, 답장 칸) 노치가 드롭 존에 들어갈 때 보던 페이지. 드롭 존이 끝나면 이 페이지로 다시 펼친다.
@@ -78,7 +80,9 @@ public struct NotchMachine {
     public var showsPrehover: Bool { trigger == .click && pointerInside && !state.isLarge }
 
     private var restState: NotchState { currentActivity.map(NotchState.collapsed) ?? .idle }
-    private var expandedState: NotchState { .expanded(page: initialPageProvider(currentActivity)) }
+    /// 지금 펼치면 보일 페이지.
+    public var openingPage: Int { reopeningPageProvider(currentActivity) ?? initialPageProvider(currentActivity) }
+    private var expandedState: NotchState { .expanded(page: openingPage) }
     /// 고정이 풀렸을 때: hover 모드에서 포인터가 이미 밖이면 보통처럼 접기 타이머를 건다.
     private var releaseEffects: [NotchEffect] {
         trigger == .hover && !pointerInside && !keepsOpen ? [.startCollapseTimer] : []
@@ -105,7 +109,7 @@ public struct NotchMachine {
         switch (state, e) {
         case (_, .fileDragEntered):
             if case .expanded(let page) = state,
-               pinned || !holds.isDisjoint(with: [.claudeReply, .claudeApproval, .geminiApproval, .gptApproval, .tour]) { resumePage = page }
+               pinned || !holds.isDisjoint(with: [.chat, .claudeReply, .claudeApproval, .geminiApproval, .gptApproval, .tour]) { resumePage = page }
             state = .dropZone
             return [.cancelTimers]
         case (.dropZone, .fileDragExited), (.dropZone, .fileDropped):

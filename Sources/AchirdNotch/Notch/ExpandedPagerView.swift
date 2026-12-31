@@ -51,7 +51,8 @@ struct ExpandedPagerView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .gesture(swipe, isEnabled: !covered)
+        // 채팅 화면에서 글자를 끌어 고르는 동안 페이지가 따라 움직이지 않게 한다. 탭·←/→·트랙패드로 넘긴다.
+        .gesture(swipe, isEnabled: !covered && !showsChat)
         .animation(reduceMotion ? NotchMotion.reducedFade : NotchMotion.page, value: current)
         .animation(reduceMotion ? nil : NotchMotion.page, value: model.pageSizes)
     }
@@ -70,6 +71,10 @@ struct ExpandedPagerView: View {
                 strip
             }
         }
+    }
+
+    private var showsChat: Bool {
+        model.pages.indices.contains(current) && model.pages[current].contains { (model.widgets[$0] as? any ChatHosting)?.chat.tab == .web }
     }
 
     private var current: Int { min(max(model.page, 0), max(model.pages.count - 1, 0)) }
@@ -215,9 +220,9 @@ private struct ExpandedPageHeader: View, Animatable {
             Group {
                 if model.pages.indices.contains(current), let first = model.pages[current].first {
                     let widgets = model.pages[current]
-                    let title = widgets.map(\.title).joined(separator: " · ")
-                    let shortTitle = widgets.map { $0 == .system ? String(localized: "시스템") : $0.title }.joined(separator: " · ")
-                    let compact = widgets.count > 1 ? "\(first.title) +\(widgets.count - 1)" : first.title
+                    let title = widgets.map(name).joined(separator: " · ")
+                    let shortTitle = widgets.map { $0 == .system ? String(localized: "시스템") : name($0) }.joined(separator: " · ")
+                    let compact = widgets.count > 1 ? "\(name(first)) +\(widgets.count - 1)" : name(first)
                     let running = widgets.contains(.claude) && model.memoryBankWorking
                     // 펼친 동안 온 알림(못 보냄 · 복사됨)은 날개가 없으니 제목 자리에 잠깐 보인다.
                     let notice = model.wingsActivity.flatMap { [.taskProgress, .fileDrag].contains($0.kind) && $0.expiresAt != nil ? $0 : nil }
@@ -291,6 +296,11 @@ private struct ExpandedPageHeader: View, Animatable {
         return (max(0, side - 2 * inset), inset)
     }
 
+    /// AI 페이지는 보고 있는 화면의 이름을 쓴다(Codex 작업이면 Codex, 채팅이면 ChatGPT).
+    private func name(_ id: WidgetID) -> String {
+        (model.widgets[id] as? any ChatHosting).map { $0.chat.title($0.chat.tab) } ?? id.title
+    }
+
     private func waitButton(count: Int) -> some View {
         let number = count > 99 ? "99+" : String(count)
         let agents = AgentBrand.allCases.compactMap { brand -> (brand: AgentBrand, count: Int)? in
@@ -300,9 +310,9 @@ private struct ExpandedPageHeader: View, Animatable {
         let claudeCount = max(0, count - agents.reduce(0) { $0 + $1.count })
         // Claude 가 기다리지 않으면 누를 때 열리는 첫 AI 의 표시를 쓴다.
         let first = claudeCount == 0 ? agents.first?.brand : nil
-        let waiting = ((claudeCount > 0 ? [String(localized: "답을 기다리는 Claude 세션 \(claudeCount)개")] : []) + agents.map { String(localized: "승인을 기다리는 \($0.brand.name) 요청 \($0.count)건") })
+        let waiting = ((claudeCount > 0 ? [String(localized: "답을 기다리는 Claude Code 세션 \(claudeCount)개")] : []) + agents.map { String(localized: "승인을 기다리는 \($0.brand.name) 요청 \($0.count)건") })
             .joined(separator: " · ")
-        let accessibilityLabel = first.map { String(localized: "\($0.name) 승인 카드 열기") } ?? String(localized: "Claude 대기 목록 열기")
+        let accessibilityLabel = first.map { String(localized: "\($0.name) 승인 카드 열기") } ?? String(localized: "Claude Code 대기 목록 열기")
         return Button { model.openWaitingSessions?() } label: {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 4) { waitIcon(first); Text(verbatim: String(localized: "대기 \(number)")) }.fixedSize()

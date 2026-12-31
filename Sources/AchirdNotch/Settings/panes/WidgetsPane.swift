@@ -9,7 +9,7 @@ struct WidgetsPane: View {
             Section {
                 ReorderableToggleRows(
                     rows: store.settings.widgetOrder.map {
-                        ReorderRow(id: $0.rawValue, title: $0.title, detail: store.offNote($0.rawValue), isOn: store.settings.enabledWidgets.contains($0))
+                        ReorderRow(id: $0.rawValue, title: $0.title, detail: store.offNote($0.rawValue) ?? ([.gemini, .gpt].contains($0) ? String(localized: "\($0.chatName) 채팅도 함께 보입니다") : nil), isOn: store.settings.enabledWidgets.contains($0))
                     },
                     onToggle: { id, on in
                         guard let widget = WidgetID(rawValue: id) else { return }
@@ -25,6 +25,5 @@ struct WidgetsPane: View {
                 }
             }
         }
-        .navigationTitle("위젯")
     }
 }

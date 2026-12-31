@@ -42,7 +42,7 @@ struct ClaudeRequestCard: View {
     /// 같은 이름의 세션이 또 있을 때만 폴더를 붙인다(spec §5.5.2). 파일을 고치는 요청이면 경로를 쓴다. 폴더와 권한 모드는 도움말에 늘 있다.
     private func header(state: String, title: String, note: String?, path: String? = nil) -> CardHeader<some View> {
         let folder = request.event.cwd.map { URL(fileURLWithPath: $0).lastPathComponent }
-        let session = row?.title ?? folder ?? "Claude"
+        let session = row?.title ?? folder ?? "Claude Code"
         let twin = center.rows.contains { $0.id != request.event.sessionId && $0.title == session }
         let waiting = center.waitingRows.count
         return CardHeader(state: state, title: title, note: note, place: path ?? (twin && folder != session ? folder : nil),

@@ -473,6 +473,7 @@ public final class MusicCoordinator {
     private func publish(requestStarted: Date?, explicitSeek: Bool = false) {
         let at = now()
         let order = settings.settings.musicSourceOrder
+        let systemSong = systemSong.flatMap { MusicApps.allows($0.appBundleID, muted: settings.settings.mutedMusicApps) ? $0 : nil }
         var next = chooseNowPlaying(pear: pear, system: systemSong, order: order, current: current?.source)
         var knowsPosition = next != nil
         var stalled = pearStalled && next?.source == .pear

@@ -256,7 +256,7 @@ struct ClaudeStatusCard: View {
     let center: ClaudeCenter
 
     var body: some View {
-        AgentStatusCard(name: "Claude", sessions: center.rows.compactMap { row in
+        AgentStatusCard(name: "Claude Code", sessions: center.rows.compactMap { row in
             let status = center.bubbleStatus(row)
             return status.bubbleDot.map {
                 AgentCardSession(id: row.id, title: row.title, status: ClaudeChip.style(status), needsYou: $0.dot == .attention || $0.dot == .failed,

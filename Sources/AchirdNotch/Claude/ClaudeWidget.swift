@@ -5,13 +5,13 @@ import SwiftUI
 /// 펼친 노치의 Claude 페이지(폭 440). 선택한 요청 카드, 답을 기다리는 세션, 전체 세션과 한도를 보여 준다.
 /// 높이는 `WidgetHeights.claude` 이고 뷰는 같은 `WidgetHeights.claude…` 값으로 칸을 고정해 그린다.
 @MainActor @Observable
-final class ClaudeWidget: NotchWidget {
+final class ClaudeWidget: ChatHosting {
     let id = WidgetID.claude
     let preferredWidth = ClaudeCardFit.pageWidth
     var preferredHeight: CGFloat {
         let request = center.displayedRequest
         let content = reply != nil || desktopWait != nil ? H.claudeReplyHeight
-            : request.map(ClaudeCardFit.height(of:)) ?? H.claude(rows: listedRows.count, card: nil)
+            : request.map(ClaudeCardFit.height(of:)) ?? listHeight
         let height = activeContext != nil ? H.claudeReadingHeight
             : activeAnswer.map { row in
                 let followUp = showsFollowUp(for: row)
@@ -20,6 +20,14 @@ final class ClaudeWidget: NotchWidget {
         return height + (undoOffer == nil ? 0 : H.claudeButtonsHeight)
     }
 
+    private var listHeight: CGFloat {
+        let list = H.claude(rows: listedRows.count, card: nil)
+        return isDone ? list : chat.height(work: list)
+    }
+    /// "모두 답했습니다" 화면이 보이는 중.
+    fileprivate var isDone: Bool { showsDone && center.waitingRows.isEmpty && center.pending.isEmpty }
+
+    let chat: AgentChat
     fileprivate let center: ClaudeCenter
     fileprivate var showsAllSessions = false
     fileprivate var showsAwayQuestions = false
@@ -96,7 +104,7 @@ final class ClaudeWidget: NotchWidget {
         return center.waitingRows.first { $0.id == selected.id && $0.waitingSince == selected.waitingSince && $0.status == selected.status }
     }
 
-    init(center: ClaudeCenter, log: @escaping (String, [String: String]) -> Void,
+    init(center: ClaudeCenter, chat: AgentChat, log: @escaping (String, [String: String]) -> Void,
          sendReply: @escaping @MainActor (SessionRow, String) async throws -> Void,
          setReading: @escaping @MainActor (String?) -> Void = { _ in },
          setHold: @escaping @MainActor (NotchHold, Bool) -> Void = { _, _ in },
@@ -104,6 +112,7 @@ final class ClaudeWidget: NotchWidget {
          collapseAfterAnswers: @escaping @MainActor () -> Void = {},
          shrinkToContent: @escaping @MainActor () -> Void = {}) {
         self.center = center
+        self.chat = chat
         self.log = log
         self.sendReply = sendReply
         self.setReading = setReading
@@ -116,10 +125,13 @@ final class ClaudeWidget: NotchWidget {
         observeContinuously({ [weak center] in _ = center?.pending }, onChange: { [weak self] in
             guard let self else { return }
             // 쓰는 동안 온 요청 카드는 보이지 않으니 누를 수 있게 되지도 않아야 한다.
-            if composing, self.center.displayedRequest != nil { self.center.selectRequest(nil) }
+            if composing || self.chat.typing, self.center.displayedRequest != nil { self.center.selectRequest(nil) }
             guard !questionDrafts.isEmpty else { return }
             let pending = Set(self.center.pending.map(\.id))
             questionDrafts = questionDrafts.filter { pending.contains($0.key) }
+        })
+        observeContinuously({ [weak center] in _ = center?.displayedRequest?.id }, onChange: { [weak self] in
+            if self?.center.displayedRequest != nil { self?.chat.covered() }
         })
         observeContinuously({ [weak center] in _ = center?.waitingRows }, onChange: { [weak self] in
             guard let self else { return }
@@ -138,17 +150,19 @@ final class ClaudeWidget: NotchWidget {
     /// 세션 목록에서만. 승인·질문·답장·답 읽기에서는 빈 곳을 잘못 눌러 화면이 바뀌지 않게 한다.
     var cardAction: NotchCardAction? {
         guard center.displayedRequest == nil, reply == nil, desktopWait == nil, activeContext == nil,
-              activeAnswer == nil, !activeToday, !showsDone else { return nil }
+              activeAnswer == nil, !activeToday, !showsDone, chat.tab != .web else { return nil }
         return NotchCardAction(title: String(localized: "Claude 열기")) { [weak self] in self?.open(nil, allowAppFallback: true) }
     }
 
     func makeExpandedView() -> AnyView { AnyView(ClaudePageView(widget: self)) }
     func start() {
+        chat.start()
         resetTask?.cancel()
         if center.displayedRequest != nil { parkReply() } // 접힌 사이 온 승인·질문 카드가 먼저다.
         if reply != nil { holdReply(NSApp.keyWindow is NotchPanel) }
     }
     func stop() {
+        chat.stop()
         if composing { openedAnswer = nil } // 쓰던 답의 붙잡기는 바로 놓는다.
         // 접히는 동안(약 0.4초)은 보던 화면을 그대로 둔다. 그 사이 돌아오면 이어서 본다.
         resetTask?.cancel()
@@ -179,6 +193,7 @@ final class ClaudeWidget: NotchWidget {
     }
 
     func showWaitingList() {
+        if !center.waitingRows.isEmpty { chat.show(.work) }
         resetViews()
         cancelCompletion()
         center.selectRequest(nil)
@@ -595,7 +610,7 @@ private struct ClaudePageView: View {
 
     private var content: some View {
         Group {
-            if widget.showsDone && center.waitingRows.isEmpty && center.pending.isEmpty {
+            if widget.isDone {
                 HStack(spacing: 7) {
                     SuccessCheck(size: 17)
                     Text("모두 답했습니다").fontWeight(.semibold)
@@ -630,34 +645,43 @@ private struct ClaudePageView: View {
                 .padding(H.claudePadding)
                 .appears(.settle)
             } else {
-                VStack(alignment: .leading, spacing: H.claudeSpacing) {
-                    HStack {
-                        // 단추는 그대로 두고 그 왼쪽만 제자리에서 바뀐다.
-                        ZStack(alignment: .leading) {
-                            if widget.showsWaitingList { waitingHeader.appears(.settle) } else { limitsHeader.appears(.settle) }
-                        }
-                        if !center.waitingRows.isEmpty {
-                            Button(widget.showsWaitingList ? "전체 세션" : "대기 목록") { widget.switchView { widget.showsAllSessions.toggle() } }
-                                .buttonStyle(.notchChip)
-                                .fixedSize()
-                        }
-                    }
-                    .frame(height: H.claudeLimitsHeight)
-                    // 두 목록은 나란한 두 쪽처럼 옆으로 밀리며 겹쳐 바뀐다. 나가는 목록이 새 줄로 다시 그려지지 않게 줄을 넘겨 둔다.
-                    let rows = widget.listedRows
+                VStack(spacing: 0) {
+                    AgentTabBar(chat: widget.chat)
                     ZStack(alignment: .top) {
-                        if widget.showsWaitingList {
-                            TimelineView(.periodic(from: .now, by: 60)) { tick in sessions(rows, waitingAt: tick.date) }
-                                .appears(.panel(from: -40))
-                        } else {
-                            sessions(rows, waitingAt: nil).appears(.panel(from: 40))
-                        }
+                        if widget.chat.tab == .web { AgentChatScreen(chat: widget.chat).appears(.settle) } else { list.appears(.panel(from: -40)) }
                     }
                 }
-                .padding(H.claudePadding)
                 .appears(.settle)
             }
         }
+    }
+
+    private var list: some View {
+        VStack(alignment: .leading, spacing: H.claudeSpacing) {
+            HStack {
+                // 단추는 그대로 두고 그 왼쪽만 제자리에서 바뀐다.
+                ZStack(alignment: .leading) {
+                    if widget.showsWaitingList { waitingHeader.appears(.settle) } else { limitsHeader.appears(.settle) }
+                }
+                if !center.waitingRows.isEmpty {
+                    Button(widget.showsWaitingList ? "전체 세션" : "대기 목록") { widget.switchView { widget.showsAllSessions.toggle() } }
+                        .buttonStyle(.notchChip)
+                        .fixedSize()
+                }
+            }
+            .frame(height: H.claudeLimitsHeight)
+            // 두 목록은 나란한 두 쪽처럼 옆으로 밀리며 겹쳐 바뀐다. 나가는 목록이 새 줄로 다시 그려지지 않게 줄을 넘겨 둔다.
+            let rows = widget.listedRows
+            ZStack(alignment: .top) {
+                if widget.showsWaitingList {
+                    TimelineView(.periodic(from: .now, by: 60)) { tick in sessions(rows, waitingAt: tick.date) }
+                        .appears(.panel(from: -40))
+                } else {
+                    sessions(rows, waitingAt: nil).appears(.panel(from: 40))
+                }
+            }
+        }
+        .padding(H.claudePadding)
     }
 
     private var waitingHeader: some View {

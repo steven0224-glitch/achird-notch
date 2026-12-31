@@ -172,6 +172,8 @@ public final class BatteryMonitor {
                 applySensorTemperature(temperature)
             }
             try? await Task.sleep(for: .seconds(sensorInterval))
+            guard !Task.isCancelled else { return }
+            refresh() // 쓰는 전력은 전원 변화 알림이 오지 않는다.
         }
     }
 

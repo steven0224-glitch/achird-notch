@@ -6,41 +6,55 @@ private typealias H = WidgetHeights
 
 /// 펼친 노치의 Gemini(Antigravity)·GPT(Codex) 페이지(폭 440). AI 마다 하나씩 만든다. 승인 카드와 최근 대화 목록을 보여 준다.
 @MainActor @Observable
-final class GeminiWidget: NotchWidget {
+final class GeminiWidget: ChatHosting {
     var id: WidgetID { center.brand.widget }
     let preferredWidth = ClaudeCardFit.pageWidth
     var preferredHeight: CGFloat {
         let request = center.displayedRequest
-        guard let request, case let s = request.summary else { return H.gemini(rows: center.rows.count, hasApproval: false) }
+        guard let request, case let s = request.summary else { return chat.height(work: H.gemini(rows: center.rows.count, hasApproval: false)) }
         return ClaudeCardFit.approval(title: s.title, detail: s.detail, body: s.body, edit: s.editComparison.map { ($0.before, $0.after) }, shell: request.isShell)
     }
 
     var brand: AgentBrand { center.brand }
     var pendingApprovalCount: Int { center.pending.count }
 
+    let chat: AgentChat
     fileprivate let center: GeminiCenter
     fileprivate private(set) var hooksInstalled = false
     @ObservationIgnored var openSettings: () -> Void = {}
     private let log: (String, [String: String]) -> Void
 
-    init(center: GeminiCenter, log: @escaping (String, [String: String]) -> Void) {
+    init(center: GeminiCenter, chat: AgentChat, log: @escaping (String, [String: String]) -> Void) {
         self.center = center
+        self.chat = chat
         self.log = log
         refreshHookStatus()
+        // 채팅을 쓰는 동안 온 승인 카드로 입력칸을 덮지 않는다. 머리 줄의 대기 단추로 연다.
+        observeContinuously({ [weak center] in _ = center?.pending }, onChange: { [weak self] in
+            guard let self, self.chat.typing, self.center.displayedRequest != nil else { return }
+            self.center.selectRequest(nil)
+        })
+        observeContinuously({ [weak center] in _ = center?.displayedRequest?.id }, onChange: { [weak self] in
+            if self?.center.displayedRequest != nil { self?.chat.covered() }
+        })
     }
 
     var cardAction: NotchCardAction? {
-        guard center.displayedRequest == nil else { return nil }
+        guard center.displayedRequest == nil, chat.tab != .web else { return nil }
+        if chat.tab == .threads {
+            return NotchCardAction(title: String(localized: "\(center.brand.widget.chatName) 열기")) { [chat] in chat.threads?.open(nil) }
+        }
         return NotchCardAction(title: String(localized: "\(center.brand.appName) 열기")) { [weak self] in self?.openApp() }
     }
 
     func makeExpandedView() -> AnyView { AnyView(GeminiPageView(widget: self)) }
 
     func start() {
+        chat.start()
         refreshHookStatus()
     }
 
-    func stop() {}
+    func stop() { chat.stop() }
 
     func showApprovalCard(for id: UUID) {
         center.selectRequest(id)
@@ -80,23 +94,34 @@ private struct GeminiPageView: View {
                 .id(request.id)
                 .appears(.settle)
             } else {
-                Group {
-                    if isBlank {
-                        blank
-                    } else {
-                        VStack(alignment: .leading, spacing: H.claudeSpacing) {
-                            summaryHeader
-                                .frame(height: H.claudeLimitsHeight)
-                            sessions
+                VStack(spacing: 0) {
+                    AgentTabBar(chat: widget.chat)
+                    // Claude 의 두 목록처럼 나란한 쪽이 옆으로 밀리며 겹쳐 바뀐다.
+                    ZStack(alignment: .top) {
+                        switch widget.chat.tab {
+                        case .threads: widget.chat.threads.map { ChatThreadList(threads: $0, active: widget.chat.active) }.appears(.panel(from: -40))
+                        case .work: work.padding(H.claudePadding).appears(.panel(from: widget.chat.tabs.first == .work ? -40 : 40))
+                        case .web: AgentChatScreen(chat: widget.chat).appears(.settle)
                         }
                     }
                 }
-                .padding(H.claudePadding)
                 .appears(.settle)
             }
         }
         .font(.system(size: 11))
         .foregroundStyle(.white.opacity(0.9))
+    }
+
+    @ViewBuilder private var work: some View {
+        if isBlank {
+            blank
+        } else {
+            VStack(alignment: .leading, spacing: H.claudeSpacing) {
+                summaryHeader
+                    .frame(height: H.claudeLimitsHeight)
+                sessions
+            }
+        }
     }
 
     private var isBlank: Bool { center.rows.isEmpty && center.limits.isEmpty && center.usage.weekly.totalTokens == 0 }
@@ -119,7 +144,7 @@ private struct GeminiPageView: View {
     }
 
     private var emptyText: String {
-        center.databaseUnreadable ? String(localized: "\(center.brand.appName) 대화 기록을 읽지 못했습니다") : String(localized: "최근 \(center.brand == .gpt ? "Codex" : center.brand.appName) 세션이 없습니다")
+        center.databaseUnreadable ? String(localized: "\(center.brand.appName) 대화 기록을 읽지 못했습니다") : String(localized: "최근 \(center.brand.name) 세션이 없습니다")
     }
 
     private var summaryHeader: some View {
@@ -148,7 +173,7 @@ private struct GeminiPageView: View {
                         .fontWeight(.semibold)
                     Text(widget.hooksInstalled
                          ? "승인도 노치에서 할 수 있습니다"
-                         : "설정 > \(center.brand.name) 연동에서 훅을 설치하면 승인도 노치에서 할 수 있습니다")
+                         : "설정 > \(center.brand.name)에서 훅을 설치하면 승인도 노치에서 할 수 있습니다")
                         .font(.system(size: 9.5))
                         .foregroundStyle(.notchTertiary)
                         .lineLimit(1)

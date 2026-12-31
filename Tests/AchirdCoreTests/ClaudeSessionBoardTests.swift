@@ -591,18 +591,18 @@ final class ClaudeSessionBoardTests: XCTestCase {
     func testBubbleTooltip() {
         let b = board([file("w1", "busy"), file("w2", "busy"), file("a", "waiting"), file("i", "idle")])
         let bubble = b.bubble(pending: [approval("a")], now: t0)
-        XCTAssertEqual(bubble, BubbleSummary(count: 3, urgent: .approval, tooltip: "Claude 작업 2 · 승인 1"))
+        XCTAssertEqual(bubble, BubbleSummary(count: 3, urgent: .approval, tooltip: "Claude Code 작업 2 · 승인 1"))
     }
 
     func testBubbleTooltipAllParts() {
         let b = board([file("w", "busy"), file("a", "waiting"), file("q", "busy"), file("d1", "waiting"), file("d2", "waiting")])
-        XCTAssertEqual(b.bubble(pending: [approval("a"), question("q")], now: t0)?.tooltip, "Claude 작업 1 · 승인 1 · 질문 1 · 데스크탑 2")
+        XCTAssertEqual(b.bubble(pending: [approval("a"), question("q")], now: t0)?.tooltip, "Claude Code 작업 1 · 승인 1 · 질문 1 · 데스크탑 2")
     }
 
     func testBubbleTooltipWithoutWorking() {
         let b = board([file("q", "busy"), file("d", "waiting")])
-        XCTAssertEqual(b.bubble(pending: [question("q")], now: t0), BubbleSummary(count: 2, urgent: .question, tooltip: "Claude 질문 1 · 데스크탑 1"))
-        XCTAssertEqual(board([file("d", "waiting", waitingFor: "x")]).bubble(pending: [], now: t0)?.tooltip, "Claude 데스크탑 1")
+        XCTAssertEqual(b.bubble(pending: [question("q")], now: t0), BubbleSummary(count: 2, urgent: .question, tooltip: "Claude Code 질문 1 · 데스크탑 1"))
+        XCTAssertEqual(board([file("d", "waiting", waitingFor: "x")]).bubble(pending: [], now: t0)?.tooltip, "Claude Code 데스크탑 1")
     }
 
     func testNoBubbleWhenAllIdle() {

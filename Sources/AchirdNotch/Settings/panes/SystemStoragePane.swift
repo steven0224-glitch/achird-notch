@@ -70,7 +70,6 @@ struct SystemStoragePane: View {
                 FootNote(String(localized: "정리 창은 여기 있는 폴더 안의 큰 항목·오래된 항목을 보여 줍니다. 항목은 휴지통으로만 옮기며, 스캔한 폴더 안쪽만 옮길 수 있습니다. 홈의 표준 폴더 자체와 민감한 위치는 목록에 보여도 옮길 수 없습니다."))
             }
         }
-        .navigationTitle("시스템·저장공간")
     }
 
     private func addFolders() {

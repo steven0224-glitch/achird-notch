@@ -779,7 +779,7 @@ final class ClaudeCenterTests: XCTestCase {
     func testRowsBubbleAndLimitsFollowEvents() async {
         let rig = Rig()
         XCTAssertEqual(rig.center.rows.map(\.status), [.working])
-        XCTAssertEqual(rig.center.bubble?.tooltip, "Claude 작업 1")
+        XCTAssertEqual(rig.center.bubble?.tooltip, "Claude Code 작업 1")
         let task = Task { await rig.center.receiveHook(bash()) }
         await waitForPending(rig.center)
         XCTAssertEqual(rig.center.bubble?.urgent, .approval)
@@ -828,7 +828,7 @@ final class ClaudeCenterTests: XCTestCase {
         XCTAssertTrue(center.memoryBankWorking)
         XCTAssertTrue(center.waitingRows.isEmpty)
         XCTAssertEqual(center.rows.map(\.id), [desk])
-        XCTAssertEqual(center.bubble?.tooltip, "Claude 작업 1")
+        XCTAssertEqual(center.bubble?.tooltip, "Claude Code 작업 1")
         rig.files = [worker("a", "idle"), foreground]
         center.refreshFiles()
         XCTAssertFalse(center.memoryBankWorking)

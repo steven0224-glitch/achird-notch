@@ -25,11 +25,13 @@ struct GeneralPane: View {
                     }
                 }
                 .disabled(store.settings.expandTrigger != .hover)
+                Toggle("마지막으로 본 탭으로 열기", isOn: $store.settings.reopensLastPage)
+                FootNote(String(localized: "노치를 다시 펼치면 접기 전에 보던 탭이 나옵니다. 끄면 재생 중인 음악처럼 지금 하는 일에 맞는 탭으로 엽니다. 알림이 떠 있을 때는 그 알림의 탭이 먼저입니다."))
                 LabeledContent("단축키") {
                     HotkeyRecorder(hotkey: $store.settings.notchHotkey, defaultValue: .notchDefault,
                                    others: [(store.settings.pickerHotkey, String(localized: "클립보드 빠른 선택 창")), (store.settings.ocrHotkey, String(localized: "화면 영역 글자 추출"))])
                 }
-                FootNote(String(localized: "어느 앱에서나 노치를 펼치고 접습니다. 펼친 동안 ←와 →로 페이지를 넘기고 Esc로 접습니다. Claude·Gemini·GPT 승인은 마우스로만 답합니다."))
+                FootNote(String(localized: "어느 앱에서나 노치를 펼치고 접습니다. 펼친 동안 ←와 →로 페이지를 넘기고 Esc로 접습니다. Claude Code·Antigravity·Codex 승인은 마우스로만 답합니다."))
                 Toggle("트랙패드 햅틱", isOn: $store.settings.hapticsEnabled)
                 FootNote(String(localized: "노치가 펼쳐질 때, 페이지를 넘길 때, 파일을 끌어 오거나 놓을 때 트랙패드가 한 번 톡 칩니다. 마우스로는 느껴지지 않습니다."))
             }
@@ -68,8 +70,10 @@ struct GeneralPane: View {
                     Text("내장 디스플레이").tag(DisplayPreference.builtIn)
                     Text("메뉴바가 있는 화면").tag(DisplayPreference.main)
                 }
+                Toggle("메뉴바에 아이콘 표시", isOn: $store.settings.menuBarIconVisible)
+                FootNote(String(localized: "메뉴바에서 빼도 노치를 오른쪽 클릭하면 같은 메뉴가 나옵니다. 노치까지 숨겼으면 앱을 다시 열어 노치를 돌아오게 하세요."))
                 Toggle("노치 숨기기", isOn: $store.settings.presentationMode)
-                FootNote(String(localized: "발표처럼 화면을 보여 줄 때 켭니다. 켠 동안에는 Claude·Gemini·GPT 요청이 와도 나타나지 않고 타이머 소리도 내지 않습니다. 메뉴바에서 다시 보이게 하거나 앱을 다시 열면 돌아옵니다."))
+                FootNote(String(localized: "발표처럼 화면을 보여 줄 때 켭니다. 켠 동안에는 Claude Code·Antigravity·Codex 요청이 와도 나타나지 않고 타이머 소리도 내지 않습니다. 메뉴바에서 다시 보이게 하거나 앱을 다시 열면 돌아옵니다."))
                 Toggle("화면 공유·녹화에서 숨기기", isOn: $store.settings.hideFromCapture)
                 FootNote(String(localized: "켜면 노치와 클립보드 선택 창을 화면 공유·화면 녹화·스크린샷에서 뺍니다. 선반 미리보기(Quick Look) 창은 빠지지 않습니다. macOS 버전이나 캡처 방식에 따라 찍힐 수 있습니다."))
             }
@@ -83,6 +87,5 @@ struct GeneralPane: View {
                 FootNote(String(localized: "메뉴바 아이콘에 점이 붙고 노치에도 잠깐 알립니다. 다른 앱을 대신 종료하지는 않습니다."))
             }
         }
-        .navigationTitle("일반")
     }
 }

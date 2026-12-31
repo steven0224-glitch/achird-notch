@@ -6,6 +6,8 @@ import SwiftUI
 final class NotchPanel: NSPanel {
     /// 입력기가 이 Return으로 한글 조합을 확정하면 같은 키로 답장까지 보내지 않는다.
     var composingReturnTimestamp: TimeInterval?
+    /// 채팅 화면이 쓰지 않은 Esc. 응답 고리의 끝인 여기까지 온다.
+    var onUnusedEscape: (@MainActor () -> Void)?
     init() {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
                    backing: .buffered, defer: false)
@@ -25,6 +27,8 @@ final class NotchPanel: NSPanel {
     // 클릭하면 키 창이 되어 Esc 를 받는다. nonactivatingPanel 이라 앱 자체는 활성화되지 않는다.
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+
+    override func cancelOperation(_ sender: Any?) { onUnusedEscape?() }
 
     /// 스크롤 영역의 빈 곳은 키 창이 아닐 때 첫 클릭을 버린다. 누르면 어차피 키 창이 되므로 그 클릭을 넘기기 전에 된다.
     override func sendEvent(_ event: NSEvent) {

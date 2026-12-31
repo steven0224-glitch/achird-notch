@@ -7,7 +7,8 @@ public enum AgentBrand: String, CaseIterable, Sendable {
     /// ChatGPT 앱·CLI 의 Codex(GPT).
     case gpt
 
-    public var name: String { self == .gemini ? "Gemini" : "GPT" }
+    /// 코딩 도구 이름. 같은 회사의 일반 채팅은 `WidgetID.chatName`.
+    public var name: String { self == .gemini ? "Antigravity" : "Codex" }
     /// 세션을 여는 앱 이름.
     public var appName: String { self == .gemini ? "Antigravity" : "ChatGPT" }
     public var widget: WidgetID { self == .gemini ? .gemini : .gpt }
@@ -33,6 +34,17 @@ public enum AgentBrand: String, CaseIterable, Sendable {
         switch self {
         case .gemini: GeminiHookResponse.deny()
         case .gpt: CodexHook.deny()
+        }
+    }
+}
+
+extension WidgetID {
+    /// AI 페이지에 함께 있는 일반 채팅의 이름. 코딩 도구(Claude Code·Antigravity·Codex)와 다르게 부른다.
+    public var chatName: String {
+        switch self {
+        case .gemini: "Gemini"
+        case .gpt: "ChatGPT"
+        default: "Claude"
         }
     }
 }

@@ -9,6 +9,7 @@ final class TourGuide {
     let found: [WidgetID: AgentPresence]
     let store: SettingsStore
     @ObservationIgnored var next: @MainActor () -> Void = {}
+    @ObservationIgnored var back: @MainActor () -> Void = {}
     @ObservationIgnored var skip: @MainActor () -> Void = {}
 
     init(tour: Tour, store: SettingsStore) {
@@ -52,8 +53,9 @@ struct TourPanel: View {
                 dots(tour)
                 Spacer(minLength: 0)
                 if !tour.isLast { ClaudeCardButton(title: String(localized: "건너뛰기"), kind: .text) { guide.skip() } }
+                if !tour.isFirst { ClaudeCardButton(title: String(localized: "이전"), kind: .outline) { guide.back() } }
                 ClaudeCardButton(title: tour.isLast ? String(localized: "완료") : String(localized: "다음"),
-                                 kind: tour.step.advancesWhenDone ? .outline : .filled) { guide.next() }
+                                 kind: tour.step.advancesWhenDone && !tour.isReviewing ? .outline : .filled) { guide.next() }
             }
         }
         .foregroundStyle(.white)

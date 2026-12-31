@@ -145,56 +145,98 @@ private struct ClipboardWidgetView: View {
 struct ClipboardHistoryActions: View {
     let monitor: ClipboardMonitor
     var done: () -> Void = {}
-    private enum Target { case recent, all }
-    @State private var confirming: Target?
-    @State private var resetTask: Task<Void, Never>?
 
+    /// 둘 다 되돌릴 수 없어 누르고 있어야 지운다.
     var body: some View {
         HStack(spacing: 6) {
-            Button(confirming == .recent ? "정말 지우기" : "최근 기록 지우기") { press(.recent) { monitor.clearRecentHistory() } }
-                .overlay { outline(.recent) }
+            HoldToConfirm(title: String(localized: "최근 기록 지우기")) { monitor.clearRecentHistory(); done() }
                 .disabled(!monitor.history.contains { !$0.isPinned })
-                .help(confirming == .recent ? "한 번 더 누르면 고정하지 않은 항목을 모두 지웁니다" : "전체 기록에서 고정한 문구와 파일만 남깁니다")
+                .help("누르고 있으면 고정하지 않은 항목을 모두 지웁니다")
                 .accessibilityIdentifier("clipboard-clear-recent")
-            Button(confirming == .all ? "정말 모두 지우기" : "모두 지우기", role: .destructive) { press(.all) { monitor.clearHistory() } }
-                .overlay { outline(.all) }
+            HoldToConfirm(title: String(localized: "모두 지우기")) { monitor.clearHistory(); done() }
                 .disabled(monitor.history.isEmpty)
-                .help(confirming == .all ? "한 번 더 누르면 고정한 항목까지 모두 지웁니다" : "고정한 항목을 포함해 클립보드 기록 전체를 지웁니다")
+                .help("누르고 있으면 고정한 항목까지 모두 지웁니다")
                 .accessibilityIdentifier("clipboard-clear-all")
         }
-        .buttonStyle(.notchChip)
-        .focusable(false)
         .fixedSize()
-        .onDisappear { cancelConfirmation() }
     }
+}
 
-    @ViewBuilder private func outline(_ target: Target) -> some View {
-        if confirming == target {
-            RoundedRectangle(cornerRadius: NotchTheme.chipCornerRadius, style: .continuous).strokeBorder(.red, lineWidth: 1).allowsHitTesting(false)
+/// 누르고 있는 동안 붉은색이 차오르고, 다 차면 실행하는 단추. 일찍 떼면 되감기고 누르고 있으라고 알린다.
+// uiarc 의 hold-to-confirm 에서 옮겼다(MIT, Elia Kuratli, github.com/kuratlielia/uiarc): 곧게 차고 스프링으로 되감기, 24 벗어나면 취소.
+struct HoldToConfirm: View {
+    let title: String
+    let action: () -> Void
+    private static let duration = 0.9
+    @State private var progress: CGFloat = 0
+    @State private var hold: Task<Void, Never>?
+    @State private var hinting = false
+    @State private var hovering = false
+    @State private var size = CGSize.zero
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: NotchTheme.chipCornerRadius, style: .continuous)
+        ZStack {
+            Text(verbatim: title).opacity(hinting ? 0 : 1)
+            Text("누르고 있기").opacity(hinting ? 1 : 0)
         }
-    }
-
-    /// 둘 다 되돌릴 수 없어 3초 안에 한 번 더 눌러야 지운다.
-    private func press(_ target: Target, clear: () -> Void) {
-        guard confirming == target else {
-            confirming = target
-            resetTask?.cancel()
-            resetTask = Task {
-                try? await Task.sleep(for: .seconds(3))
-                guard !Task.isCancelled else { return }
-                confirming = nil
+        .animation(.easeOut(duration: 0.15), value: hinting)
+        .font(.system(size: 10.5, weight: .medium))
+        .foregroundStyle(.white.opacity(isEnabled ? (hovering || hold != nil ? 1 : 0.88) : 0.5))
+        .padding(.horizontal, 8)
+        .frame(height: 18)
+        .background {
+            shape.fill(.white.opacity(!isEnabled ? 0.05 : hovering ? 0.18 : 0.11))
+            Rectangle().fill(.red.opacity(0.85)).scaleEffect(x: progress, anchor: .leading).clipShape(shape)
+        }
+        .contentShape(shape)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        .scaleEffect(hold != nil && !reduceMotion ? 0.97 : 1)
+        .animation(reduceMotion ? nil : .spring(duration: 0.2, bounce: 0), value: hold != nil)
+        .onHover { hovering = $0 }
+        .gesture(DragGesture(minimumDistance: 0)
+            .onChanged { g in
+                if g.translation == .zero { begin() }
+                if !CGRect(origin: .zero, size: size).insetBy(dx: -24, dy: -24).contains(g.location) { release() }
             }
-            return
+            .onEnded { _ in
+                hinting = hold != nil
+                release()
+            })
+        .task(id: hinting) {
+            guard hinting else { return }
+            // VoiceOver 는 바뀐 이름을 다 읽은 뒤 다시 누를 때까지 기다린다.
+            do { try await Task.sleep(for: .seconds(voiceOver ? 10 : 1.6)) } catch { return }
+            hinting = false
         }
-        cancelConfirmation()
-        clear()
-        done()
+        .onDisappear { release() }
+        .accessibilityElement()
+        .accessibilityLabel(hinting ? String(localized: "정말 \(title)") : title)
+        .accessibilityAddTraits(.isButton)
+        // 누르고 있을 수 없는 VoiceOver 에서는 한 번 더 눌러야 지운다.
+        .accessibilityAction { if hinting { action() } else { hinting = true } }
     }
 
-    private func cancelConfirmation() {
-        resetTask?.cancel()
-        resetTask = nil
-        confirming = nil
+    private func begin() {
+        guard isEnabled, hold == nil else { return }
+        hinting = false
+        withAnimation(.linear(duration: Self.duration)) { progress = 1 }
+        hold = Task {
+            do { try await Task.sleep(for: .seconds(Self.duration)) } catch { return }
+            hold = nil
+            progress = 0
+            action()
+        }
+    }
+
+    private func release() {
+        guard let hold else { return }
+        hold.cancel()
+        self.hold = nil
+        withAnimation(.spring(duration: 0.3, bounce: 0)) { progress = 0 }
     }
 }
 

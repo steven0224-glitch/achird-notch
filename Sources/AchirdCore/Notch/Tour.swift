@@ -24,6 +24,8 @@ public struct Tour: Equatable, Sendable {
     public private(set) var index = 0
     /// 지금 단계를 해냈다(체크를 보이는 짧은 동안).
     public private(set) var isDone = false
+    /// 가장 멀리 간 단계.
+    private var furthest = 0
 
     /// 넘길 페이지가 없거나 파일을 받지 않게 해 두었으면 그 단계를 뺀다.
     public init(canTurn: Bool = true, canDrop: Bool = true) {
@@ -31,7 +33,10 @@ public struct Tour: Equatable, Sendable {
     }
 
     public var step: TourStep { steps[index] }
+    public var isFirst: Bool { index == 0 }
     public var isLast: Bool { index == steps.count - 1 }
+    /// 지난 단계를 다시 보는 중. 다시 해도 저절로 넘어가지 않는다.
+    public var isReviewing: Bool { index < furthest }
 
     /// 사용자가 무언가를 해냈다. 지금 단계의 일이고 처음일 때만 참.
     public mutating func did(_ action: TourStep) -> Bool {
@@ -44,8 +49,15 @@ public struct Tour: Equatable, Sendable {
     public mutating func advance() -> Bool {
         guard !isLast else { return false }
         index += 1
+        furthest = max(furthest, index)
         isDone = false
         return true
+    }
+
+    public mutating func goBack() {
+        guard !isFirst else { return }
+        index -= 1
+        isDone = false
     }
 }
 

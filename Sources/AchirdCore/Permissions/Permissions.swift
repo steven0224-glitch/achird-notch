@@ -17,7 +17,9 @@ public enum PermissionKind: String, CaseIterable, Sendable {
         switch self {
         case .location: String(localized: "위치")
         case .screenRecording: String(localized: "화면 및 시스템 오디오 녹음")
-        case .accessibility: String(localized: "손쉬운 사용")
+        case .accessibility:
+            // macOS 27.3 부터 이 권한은 이름이 바뀐 화면에 있고, "손쉬운 사용" 화면에는 화면 읽기 같은 도우미 앱만 나온다.
+            if #available(macOS 27.3, *) { String(localized: "시스템 및 앱 보호 기능 오버라이드") } else { String(localized: "손쉬운 사용") }
         case .inputMonitoring: String(localized: "입력 모니터링")
         case .loginItem: String(localized: "로그인 항목")
         case .systemAudio: String(localized: "시스템 오디오 녹음")
@@ -34,6 +36,12 @@ public enum PermissionKind: String, CaseIterable, Sendable {
         case .loginItem: String(localized: "로그인 시 자동 실행")
         case .systemAudio: String(localized: "오디오(앱별 볼륨·EQ·서라운드·8D)")
         }
+    }
+
+    /// 시스템 설정 화면에서 켜야 하는 스위치의 이름이 앱 이름이 아닐 때의 안내.
+    public var switchHint: String? {
+        guard self == .accessibility, #available(macOS 27.3, *) else { return nil }
+        return String(localized: "시스템 설정에서 achird notch의 \"전체 Mac 및 모든 앱 제어\"를 켜세요")
     }
 
     /// 시스템 설정의 개인정보 보호 화면. 로그인 항목은 `SMAppService.openSystemSettingsLoginItems()` 로 연다.

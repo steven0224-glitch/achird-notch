@@ -13,8 +13,10 @@ public enum WidgetHeights {
     public static let musicLyricsHeight: CGFloat = 54
 
     /// 정보 없음(한 줄) · 큰 % + 상태 + 세 줄 · 연결 중이면 어댑터 줄 하나 더.
-    public static func battery(hasInfo: Bool, pluggedIn: Bool) -> CGFloat {
+    /// `detailed` 는 그래프 옆에 자세한 값 목록이 있는 넓은 카드.
+    public static func battery(hasInfo: Bool, pluggedIn: Bool, detailed: Bool = false) -> CGFloat {
         guard hasInfo else { return 37 }
+        if detailed { return 168 }
         return pluggedIn ? 143 : 127
     }
 
@@ -32,9 +34,12 @@ public enum WidgetHeights {
     }
 
     /// 예보가 있으면 머리 + 현재 + 시간별. 없으면 불러오는 중(한 줄) 또는 오류(두 줄까지).
-    public static func weather(hasForecast: Bool, hasError: Bool) -> CGFloat {
-        hasForecast ? 147 : (hasError ? 75 : 61)
+    /// 닷새 예보는 구분선(위아래 9)과 `weatherDayHeight` 줄을 더한다.
+    public static func weather(hasForecast: Bool, hasError: Bool, days: Int = 0) -> CGFloat {
+        hasForecast ? 147 + (days > 0 ? 17 + CGFloat(days) * weatherDayHeight : 0) : (hasError ? 75 : 61)
     }
+
+    public static let weatherDayHeight: CGFloat = 17
 
     /// 위아래 여백 10·10 + 줄 14 + 줄 간격 2. 그래프가 있으면 줄 위에 62, 줄과의 간격 8.
     public static func system(visibleRows: Int, graphs: Bool = false) -> CGFloat {
@@ -198,6 +203,19 @@ public enum WidgetHeights {
     /// 세션 제목, 두 줄 질문, 한 줄 입력 영역, 오류/오래된 질문 안내.
     public static let claudeReplyHeight = 2 * claudePadding + claudeHeaderHeight + claudeQuestionTextHeight
         + claudeButtonsHeight + claudeQuestionTextHeight + 3 * claudeSpacing
+
+    /// 채팅을 고른 AI 페이지의 위쪽 줄(채팅·작업 전환과 단추)과 웹 화면까지 더한 높이.
+    public static let chatBarHeight: CGFloat = 32
+    public static let chat: CGFloat = 520
+    /// 목록 위에서는 알약 아래 빈자리와 카드 여백이 겹쳐 넓으므로 카드 여백의 일부를 뺀다.
+    public static let chatListBar: CGFloat = chatBarHeight - 6
+
+    /// 앱에서 나눈 채팅 목록. 안내 줄은 Gemini 제목을 아직 모를 때만 붙는다.
+    public static func chatThreads(rows: Int, hint: Bool) -> CGFloat {
+        chatListBar + 2 * claudePadding + claudeRowHeight * CGFloat(min(max(rows, 1), chatMaxRows)) + (hint ? chatHintHeight : 0)
+    }
+    public static let chatMaxRows = 5
+    public static let chatHintHeight: CGFloat = 26
 
     /// Gemini 페이지는 Claude 와 같은 행·카드 규격을 쓴다(승인 카드 또는 세션 목록).
     public static func gemini(rows: Int, hasApproval: Bool, body: CGFloat? = nil) -> CGFloat {

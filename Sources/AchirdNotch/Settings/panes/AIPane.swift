@@ -23,6 +23,22 @@ struct AIPane: View {
             }
             Section {
                 ForEach(store.settings.agentOrder, id: \.self) { ai in
+                    Picker(ai.title, selection: $store.settings[home: ai]) {
+                        Text(verbatim: ai.title).tag(AgentTab.work)
+                        if ai != .claude { Text(verbatim: ai.chatName).tag(AgentTab.threads) }
+                        Text("\(ai.chatName) 웹").tag(AgentTab.web)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .disabled(!store.showsAgent(ai))
+                }
+            } header: {
+                Text("페이지를 열면 먼저 보일 화면")
+            } footer: {
+                FootNote(String(localized: "ChatGPT와 Gemini는 이 Mac의 앱에서 나눈 채팅 목록이고, 누르면 앱에서 그 대화가 열립니다. Claude 앱은 채팅 목록을 Mac에 남기지 않아 웹으로만 볼 수 있습니다. 웹을 고르면 웹 채팅이 노치 안에 열립니다. 처음 한 번은 화면에서 직접 로그인하세요. Google 로그인은 막힐 수 있습니다."))
+            }
+            Section {
+                ForEach(store.settings.agentOrder, id: \.self) { ai in
                     LabeledContent(ai.title) {
                         HStack(spacing: 10) {
                             Text(status(ai)).foregroundStyle(.secondary)
@@ -37,7 +53,6 @@ struct AIPane: View {
                 FootNote(String(localized: "승인 요청에 노치에서 답하려면 훅이 필요합니다. 훅이 없으면 승인은 각 앱에서 묻습니다."))
             }
         }
-        .navigationTitle("AI 연결")
         .onAppear { found = AgentPresence.look() }
     }
 

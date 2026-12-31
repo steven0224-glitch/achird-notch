@@ -151,6 +151,25 @@ final class UsageTrendTests: XCTestCase {
     private final class Clock: @unchecked Sendable { var now: TimeInterval = 1_000 }
 }
 
+final class TrendScrubTests: XCTestCase {
+    func testValueBetweenPoints() throws {
+        let line = [(x: 0.2, y: 0.0), (x: 0.6, y: 1.0), (x: 1.0, y: 0.5)]
+        XCTAssertEqual(try XCTUnwrap(trendValue(at: 0.4, in: line)), 0.5, accuracy: 0.001)
+        XCTAssertEqual(trendValue(at: 1, in: line), 0.5)
+        XCTAssertNil(trendValue(at: 0.1, in: line), "기록이 시작되기 전")
+        XCTAssertNil(trendValue(at: 0.5, in: []))
+    }
+
+    func testBatteryChangeOverAnHour() {
+        var trend = BatteryTrend()
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertTrue(trend.record(percent: 90, charging: false, now: start))
+        XCTAssertTrue(trend.record(percent: 80, charging: false, now: start + 7200))
+        XCTAssertEqual(trend.change(over: 3600, percent: 80, now: start + 7200), -5)
+        XCTAssertNil(trend.change(over: 3600, percent: 88, now: start + 600), "기록이 한 시간이 안 된다")
+    }
+}
+
 final class CardHeightTests: XCTestCase {
     private typealias H = WidgetHeights
 

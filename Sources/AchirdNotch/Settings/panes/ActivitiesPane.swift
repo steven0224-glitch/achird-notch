@@ -27,7 +27,7 @@ struct ActivitiesPane: View {
                 Text("접힌 노치 양옆에 띄울 상황")
             } footer: {
                 FootNote(String(localized: "위에 있을수록 우선순위가 높습니다. 날개에는 켜져 있는 것 중 가장 높은 하나만 보입니다. ")
-                    + String(localized: "Claude·Gemini·GPT·카메라·마이크·잠자기 방지·타이머는 날개를 쓰지 않고 노치 왼쪽 위성으로 함께 보이며, 위에 있는 것이 노치에 가깝습니다."))
+                    + String(localized: "Claude Code·Antigravity·Codex·카메라·마이크·잠자기 방지·타이머는 날개를 쓰지 않고 노치 왼쪽 위성으로 함께 보이며, 위에 있는 것이 노치에 가깝습니다."))
             }
             Section {
                 LabeledContent("잠자기 방지") {
@@ -50,7 +50,6 @@ struct ActivitiesPane: View {
                 Text("잠자기 방지")
             }
         }
-        .navigationTitle("라이브 액티비티")
     }
 
     @ViewBuilder private var status: some View {

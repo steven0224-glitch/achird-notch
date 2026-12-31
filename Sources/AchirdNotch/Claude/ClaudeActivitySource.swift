@@ -98,7 +98,7 @@ struct ClaudeBubbleView: View {
             .overlay(alignment: .trailing) {
                 if waiting == nil {
                     AgentBubbleView(state: center.bubbleState, finishedAt: center.finishedAt, attention: Self.orange, working: .blue,
-                                    limitWarning: center.limitAboutToRunOut != nil, warningEdge: .leading, label: Self.label(center) ?? "Claude") {
+                                    limitWarning: center.limitAboutToRunOut != nil, warningEdge: .leading, label: Self.label(center) ?? "Claude Code") {
                         ClaudeMark(size: SatelliteLayout.iconSize + 1.5).foregroundStyle(Self.orange)
                     }
                     .transition(swap)
@@ -111,7 +111,7 @@ struct ClaudeBubbleView: View {
 
     /// 손쉬운 사용 이름. 한도가 곧 바닥나면 뒤에 붙인다.
     static func label(_ center: ClaudeCenter) -> String? {
-        guard let text = center.bubble?.tooltip ?? agentRestingLabel("Claude", center.bubbleState) else { return nil }
+        guard let text = center.bubble?.tooltip ?? agentRestingLabel("Claude Code", center.bubbleState) else { return nil }
         return center.limitAboutToRunOut.map { String(localized: "\(text) · \($0) 한도 1시간 안에 소진 예상") } ?? text
     }
 

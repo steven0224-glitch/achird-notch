@@ -24,6 +24,24 @@ final class TourTests: XCTestCase {
         XCTAssertEqual(tour.step, .cards)
     }
 
+    func testGoingBackShowsTheStepAgainWithoutMovingOnByItself() {
+        var tour = Tour()
+        XCTAssertTrue(tour.isFirst)
+        tour.goBack()
+        XCTAssertEqual(tour.step, .open, "첫 단계보다 앞은 없다")
+        XCTAssertTrue(tour.did(.open))
+        XCTAssertTrue(tour.advance())
+        XCTAssertTrue(tour.advance())
+        XCTAssertFalse(tour.isReviewing)
+        tour.goBack()
+        XCTAssertEqual(tour.step, .turn)
+        XCTAssertTrue(tour.isReviewing)
+        XCTAssertFalse(tour.isDone)
+        XCTAssertTrue(tour.advance())
+        XCTAssertEqual(tour.step, .drop)
+        XCTAssertFalse(tour.isReviewing, "멈춰 있던 단계로 돌아오면 다시 저절로 넘어간다")
+    }
+
     func testStepsThatCannotBeDoneAreLeftOut() {
         XCTAssertEqual(Tour(canTurn: false, canDrop: false).steps, [.open, .agents, .cards])
         XCTAssertEqual(Tour(canTurn: true, canDrop: false).steps, [.open, .turn, .agents, .cards])

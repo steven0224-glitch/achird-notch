@@ -12,6 +12,13 @@ private func seoulDate(_ iso: String) throws -> Date {
 }
 
 final class OpenMeteoURLTests: XCTestCase {
+    func testPlaceClockFollowsLanguage() {
+        let ko = Locale(identifier: "ko_KR"), us = Locale(identifier: "en_US"), gb = Locale(identifier: "en_GB")
+        XCTAssertEqual([0, 9, 12, 18].map { placeClock($0, locale: us) }, ["12AM", "9AM", "12PM", "6PM"])
+        XCTAssertEqual([ko, us, gb].map { placeClock(7, minute: 5, locale: $0) }, ["07:05", "7:05AM", "07:05"])
+        XCTAssertFalse(placeClock(18, locale: ko).contains("PM"))
+    }
+
     func testForecastURLRoundsTo2Decimals() throws {
         let url = OpenMeteo.forecastURL(latitude: 37.56789, longitude: 126.97812, unit: .celsius)
         XCTAssertEqual(url.host, "api.open-meteo.com")
@@ -30,7 +37,7 @@ final class OpenMeteoURLTests: XCTestCase {
         XCTAssertTrue(q.contains("hourly=temperature_2m,weather_code,is_day"), q)
         XCTAssertTrue(q.contains("daily=temperature_2m_max,temperature_2m_min"), q)
         XCTAssertTrue(q.contains("timezone=auto"), q)
-        XCTAssertTrue(q.contains("forecast_days=2"), q)
+        XCTAssertTrue(q.contains("forecast_days=5"), q)
         XCTAssertTrue(q.contains("minutely_15=weather_code,precipitation"), q)
     }
 
@@ -70,6 +77,97 @@ final class OpenMeteoURLTests: XCTestCase {
     }
 }
 
+/// 2026-12-31 서울: 눈이 오는데 `best_match` 만 이슬비라 했다.
+final class OpenMeteoModelsTests: XCTestCase {
+    private let day = "2026-12-31T"
+
+    private func response(_ edit: (inout [String: Any]) -> Void = { _ in }) throws -> Forecast {
+        var hourly: [String: Any] = ["time": [day + "16:00", day + "17:00", day + "18:00"]]
+        var slots: [String: Any] = ["time": [day + "16:45", day + "17:00"]]
+        var daily: [String: Any] = ["time": ["2026-12-31"]]
+        let rows: [(String, [Any], [Any], [Double], [Int], Double, Double)] = [
+            ("best_match", [0.7, 0.5, 0.3], [53, 51, 1], [0.6, 0.5], [53, 51], 1.4, -7.7),
+            ("ecmwf_ifs025", [0.7, 0.1, -0.8], [71, 71, 71], [1.2, 0.1], [73, 71], 3.3, -8.7),
+            ("icon_seamless", [1.6, 0.9, 0.2], [3, 71, 3], [1.8, 0.9], [71, 71], 1.9, -7.9),
+            ("gfs_seamless", [1.4, NSNull(), 0.1], [73, NSNull(), 3], [1.8, 0.1], [73, 73], 2.7, -6.7),
+        ]
+        for (model, temps, codes, slotTemps, slotCodes, high, low) in rows {
+            hourly["temperature_2m_" + model] = temps
+            hourly["weather_code_" + model] = codes
+            hourly["is_day_" + model] = [1, 1, 0]
+            slots["temperature_2m_" + model] = slotTemps
+            slots["weather_code_" + model] = slotCodes
+            slots["precipitation_" + model] = [0.1, 0.1]
+            daily["temperature_2m_max_" + model] = [high]
+            daily["temperature_2m_min_" + model] = [low]
+            daily["sunrise_" + model] = [day + "07:46"]
+            daily["sunset_" + model] = [day + "17:23"]
+        }
+        var json: [String: Any] = [
+            "utc_offset_seconds": 32400,
+            "current": ["time": day + "16:45", "temperature_2m": 0.6, "weather_code": 53, "is_day": 1, "cloud_cover": 92],
+            "hourly": hourly, "minutely_15": slots, "daily": daily,
+        ]
+        edit(&json)
+        return try OpenMeteo.decodeForecast(JSONSerialization.data(withJSONObject: json))
+    }
+
+    func testOneModelCannotTurnSnowIntoDrizzle() throws {
+        let f = try response()
+        XCTAssertEqual(f.weatherCode, 73)
+        XCTAssertEqual(f.currentTemperature, 1.5, accuracy: 0.001)
+        XCTAssertEqual(f.high, 2.3, accuracy: 0.001)
+        XCTAssertEqual(f.low, -7.8, accuracy: 0.001)
+        XCTAssertEqual(f.cloudCover, 92)
+        XCTAssertEqual(f.sunEvents.map(\.clock), ["07:46", "17:23"])
+        XCTAssertEqual(f.hourly.map(\.hour), [17, 18])
+        XCTAssertEqual(f.hourly.map(\.weatherCode), [71, 3])
+        XCTAssertEqual(f.hourly[0].temperature, 0.5, accuracy: 0.001, "값이 없는 모델은 빼고 센다")
+        XCTAssertFalse(f.hourly[1].isDay)
+    }
+
+    func testCurrentStaysWhenThereIsNoMatchingSlot() throws {
+        let f = try response { $0["minutely_15"] = nil }
+        XCTAssertEqual(f.weatherCode, 53)
+        XCTAssertEqual(f.currentTemperature, 0.6)
+        XCTAssertEqual(f.hourly.map(\.weatherCode), [71, 3])
+    }
+
+    func testDaysAndExtras() throws {
+        let f = try response { json in
+            var daily = json["daily"] as! [String: Any], current = json["current"] as! [String: Any]
+            daily["time"] = ["2026-12-31", "2027-01-01"]
+            for model in OpenMeteo.models {
+                daily["weather_code_" + model] = [73, 3]
+                daily["temperature_2m_max_" + model] = [2, 5]
+                daily["temperature_2m_min_" + model] = [-7, NSNull()] as [Any]
+                daily["precipitation_probability_max_" + model] = [80, 10]
+            }
+            daily["uv_index_max_best_match"] = [1.4, 2.0]
+            current["apparent_temperature"] = -3.4
+            current["relative_humidity_2m"] = 88
+            json["daily"] = daily
+            json["current"] = current
+        }
+        XCTAssertEqual(f.days, [DayPoint(weekday: 5, weatherCode: 73, high: 2, low: -7, wetChance: 80, uvIndex: 1.4)], "최저가 없는 날은 뺀다")
+        XCTAssertEqual(f.humidity, 88)
+        XCTAssertEqual(try XCTUnwrap(f.apparentTemperature), -2.5, accuracy: 0.001, "기온을 0.6 → 1.5 로 바꾼 만큼 옮긴다")
+    }
+
+    func testAgreedCode() {
+        XCTAssertNil(OpenMeteo.agreedCode([]))
+        XCTAssertEqual(OpenMeteo.agreedCode([0, 1, 3, 61]), 1)
+        XCTAssertEqual(OpenMeteo.agreedCode([3, 3, 61, 63]), 61, "절반이 비라 하면 비")
+        XCTAssertEqual(OpenMeteo.agreedCode([61, 71, 73, 3]), 71)
+        XCTAssertEqual(OpenMeteo.agreedCode([61, 63, 65, 71]), 63)
+    }
+
+    func testForecastAsksForSeveralModels() {
+        let q = OpenMeteo.forecastURL(latitude: 37.57, longitude: 126.98, unit: .celsius).query ?? ""
+        XCTAssertTrue(q.contains("models=best_match,ecmwf_ifs025,icon_seamless,gfs_seamless"), q)
+    }
+}
+
 final class OpenMeteoDecodeTests: XCTestCase {
     func testDecodeForecastFixture() throws {
         let f = try OpenMeteo.decodeForecast(try fixture("openmeteo-forecast"))
@@ -88,6 +186,9 @@ final class OpenMeteoDecodeTests: XCTestCase {
             HourPoint(time: try seoulDate("2026-11-05T23:00:00"), temperature: 13.4, weatherCode: 51, isDay: false, hour: 23),
         ]
         XCTAssertEqual(f.hourly, expected)
+        XCTAssertEqual(f.laterHours.map(\.hour), [0, 1, 2, 3])
+        XCTAssertEqual(f.slots(now: try seoulDate("2026-11-05T17:15:00"), later: true).count, 10)
+        XCTAssertEqual(f.days, [], "하루 날씨가 없는 응답")
     }
 
     func testDecodeGeocodeFixture() throws {

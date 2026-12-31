@@ -110,7 +110,7 @@ enum PermissionGuidance {
         pending = nil
         let left = next.kinds.filter { center.state($0) != .granted }
         guard let kind = left.first else { return }
-        show(title: next.title, text: String(localized: "이어서 시스템 설정 > 개인정보 보호 및 보안 > \(kind.title)에서 achird notch를 켜 주세요."),
+        show(title: next.title, text: String(localized: "이어서 시스템 설정 > 개인정보 보호 및 보안 > \(kind.title)에서 achird notch를 켜 주세요.") + (kind.switchHint.map { " \($0)." } ?? ""),
              open: left, center: center)
     }
 }

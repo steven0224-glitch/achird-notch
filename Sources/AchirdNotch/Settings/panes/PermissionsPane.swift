@@ -15,11 +15,10 @@ struct PermissionsPane: View {
                 sent(String(localized: "날씨"), String(localized: "Open-Meteo에 위도·경도(소수 2자리)나 도시 이름을 보냅니다. 도시 검색은 \"검색\"을 누를 때만 입력한 이름을 보냅니다."))
                 sent(String(localized: "앨범아트"), String(localized: "ytimg.com·googleusercontent.com·ggpht.com에서 재생 중인 곡의 그림을 받습니다. 그 호스트(Google)는 어떤 곡의 그림인지 알 수 있습니다."))
                 sent(String(localized: "가사"), String(localized: "가사 표시를 켜면 lrclib.net에 곡 제목·아티스트(있으면 앨범명·길이)를 보내고, 경우에 따라 music.163.com에 곡명·가수명을, youtube.com에 Pear 곡의 영상 ID를 보냅니다."))
-                sent(String(localized: "Gemini 한도"), String(localized: "이 Mac에 설치된 Antigravity 명령(agy)을 실행하고, 그 명령이 자기 로그인으로 Google에 남은 한도를 묻습니다. 앱은 로그인 정보를 읽지 않습니다."))
+                sent(String(localized: "Antigravity 한도"), String(localized: "이 Mac에 설치된 Antigravity 명령(agy)을 실행하고, 그 명령이 자기 로그인으로 Google에 남은 한도를 묻습니다. 앱은 로그인 정보를 읽지 않습니다."))
                 FootNote(String(localized: "앱이 직접 접속하는 곳은 날씨·앨범아트·가사뿐이며 모두 https입니다."))
             }
         }
-        .navigationTitle("권한")
         .onAppear { center.refresh() }
     }
 
@@ -45,6 +44,7 @@ struct PermissionRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title ?? kind.title)
                 if title == nil { Text(kind.usedBy).font(.caption).foregroundStyle(.secondary) }
+                if state != .granted, let hint = kind.switchHint { Text(hint).font(.caption).foregroundStyle(.secondary) }
             }
             Spacer(minLength: 0)
             HStack(spacing: 8) {

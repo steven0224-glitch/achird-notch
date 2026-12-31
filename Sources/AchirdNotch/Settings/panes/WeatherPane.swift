@@ -69,7 +69,6 @@ struct WeatherPane: View {
                 FootNote(String(localized: "한 시간 안에 비나 눈이 시작될 것 같으면 접힌 노치에 \"30분 뒤 비\"처럼 잠깐 보입니다. 날씨를 갱신할 때 함께 확인하고, 한 번 알리면 세 시간 동안 다시 알리지 않습니다."))
             }
         }
-        .navigationTitle("날씨")
     }
 
     @ViewBuilder private var resultRows: some View {

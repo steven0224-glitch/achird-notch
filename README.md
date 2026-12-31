@@ -2,13 +2,13 @@
 
 **English** · [한국어](README.ko.md)
 
-A macOS notch app for people who work with AI coding agents. Approve requests, answer questions and check plan limits for Claude Code, Codex and Gemini (Antigravity) from the notch, next to music, a file shelf, clipboard history, system status, battery and weather.
+A macOS notch app for people who work with AI coding agents. Approve requests, answer questions and check plan limits for Claude Code, Codex and Antigravity from the notch, and reopen your recent ChatGPT and Gemini chats. It also shows music, a file shelf, clipboard history, system status, battery and weather.
 
-![An approval request, the Claude session list, system and storage, and battery and weather cards](.github/images/cards-en.webp)
+![An approval request, Claude Code sessions, ChatGPT chats, system and storage, battery and weather cards](.github/images/cards-en.webp)
 
 ## Install
 
-1. Download **achird-notch-0.1.0.dmg** from the [latest release](https://github.com/steven0224-glitch/achird-notch/releases/latest) and open it.
+1. Download **achird-notch-0.2.0.dmg** from the [latest release](https://github.com/steven0224-glitch/achird-notch/releases/latest) and open it.
 2. Drag **achird notch** onto **Applications**, then open it from there. macOS blocks it the first time. Click **Done**.
 3. In **System Settings > Privacy & Security**, scroll down to **Security** and click **Open Anyway** next to achird notch. Confirm with your Mac password.
 
@@ -32,9 +32,11 @@ Choose which agents to show in **Settings > Connections**. Session lists work ri
 | --- | --- | --- |
 | Claude Code | Sessions, tasks, questions, last answers | Hooks in `~/.claude/settings.json` |
 | Codex (ChatGPT app and terminal) | Sessions, model, context, plan limits | One hook in `~/.codex/hooks.json`, then allow it in Codex |
-| Gemini (Antigravity) | Sessions, plan limits | Hooks in `~/.gemini/config/hooks.json`, for the tools you pick |
+| Antigravity | Sessions, plan limits | Hooks in `~/.gemini/config/hooks.json`, for the tools you pick |
 
-Claude plan limits, context and short replies also need the bundled `achird-bridge` mod. **Settings > Claude** shows the two commands that install it.
+Claude plan limits, context and short replies also need the bundled `achird-bridge` mod. **Settings > Claude Code** shows the two commands that install it.
+
+The ChatGPT and Gemini tabs on the Codex and Antigravity pages list your recent chats from those apps. Click one to open it in its app. If you prefer, **Settings > Connections** can show the ChatGPT, Claude or Gemini website inside the notch instead. You sign in there yourself, and Google may refuse the sign-in.
 
 ## What it does
 
@@ -42,8 +44,9 @@ Claude plan limits, context and short replies also need the bundled `achird-brid
 - **Bubbles** next to the notch show each agent's state. Point at one for its sessions and limits, right-click to hide it.
 - **Shelf**: drop files, photos or mail attachments on the notch and drag them out later. Convert images and merge PDFs from the right-click menu.
 - **Clipboard history**, encrypted on disk, with search, pins and text recognition.
-- **Music** with synced lyrics, plus per-app volume, equalizer and spatial effects in **Settings > Audio** (off by default).
-- **System, storage, battery and weather** cards. Storage cleanup only moves things to the Trash.
+- **Music** from Apple Music, Spotify, YouTube Music (Pear), browsers and other players, with synced lyrics. Choose which apps appear in **Settings > Music**. There is also per-app volume, equalizer and spatial effects in **Settings > Audio** (off by default).
+- **System and storage** card. Storage cleanup only moves things to the Trash.
+- **Battery** with a 12-hour graph, power use and health, and **weather** with hourly and five-day forecasts.
 
 | Shortcut | Action |
 | --- | --- |
@@ -62,7 +65,7 @@ Nothing is required. A feature asks when you first use it, and only that feature
 | Permission | Used for |
 | --- | --- |
 | Location | Weather for where you are. You can choose a city instead |
-| Accessibility | Pasting right after you pick a clipboard item, text snippets |
+| Accessibility ("System & App Protection Override" since macOS 27.3) | Pasting right after you pick a clipboard item, text snippets |
 | Input Monitoring | Text snippets |
 | Screen & System Audio Recording | ⌃⌥O text recognition, per-app volume and equalizer |
 | Full Disk Access (optional) | A complete breakdown on the storage card |
@@ -76,15 +79,18 @@ No analytics, no crash reports, no account. The app sends requests only to:
 - **Open-Meteo**, for weather: coordinates rounded to two decimals, or a city name.
 - **LRCLIB**, and for some songs **NetEase Cloud Music** and **YouTube**, for lyrics: title, artist, album and length of the song you are playing. Turn it off in **Settings > Music**.
 - **YouTube and Google image servers**, for album art.
+- **chatgpt.com, claude.ai or gemini.google.com** and the sites they load, only if you choose the web chat. The app does not read the page or its cookies.
 - Your own Mac (`127.0.0.1`), for agent hooks and the Pear music player.
 
 Gemini limits come from the Antigravity CLI, which contacts Google with its own login. The app never reads login files such as `~/.codex/auth.json`.
+
+The ChatGPT and Gemini tabs read the chat lists those apps keep on this Mac (titles and times, never the messages). Gemini titles come from the visible sidebar of the Gemini app through Accessibility.
 
 Data stays in `~/Library/Application Support/achird notch`, `~/Library/Logs/achird notch` and `~/Library/Caches/achird notch`. Clipboard history is encrypted with a key in your Keychain. The shelf list is plain JSON.
 
 ## Uninstall
 
-1. Remove the hooks with **Remove…** in **Settings > Claude**, **Gemini** and **GPT**.
+1. Remove the hooks with **Remove…** in **Settings > Claude Code**, **Antigravity** and **Codex**.
 2. Quit from the menu bar icon and move achird notch from your Applications folder to the Trash.
 3. To remove its data too, move the three folders above to the Trash, then run:
 
@@ -121,6 +127,6 @@ scripts/install.sh --stage-only  # builds the app bundle without installing it
 
 ## License
 
-[GNU AGPL-3.0](LICENSE). The app contains code from boringNotch, Sapphire, Atoll, Glance, CodeIsland and NotchDrop. [THIRD_PARTY.md](THIRD_PARTY.md) lists what came from where and under which license.
+[GNU AGPL-3.0](LICENSE). The app contains code from boringNotch, Sapphire, Atoll, Glance, CodeIsland and NotchDrop, and interface details ported from uiarc. [THIRD_PARTY.md](THIRD_PARTY.md) lists what came from where and under which license.
 
 achird notch is an independent project. It is not affiliated with or endorsed by Anthropic, OpenAI, Google or Apple. Claude, ChatGPT, Codex, Gemini and their marks belong to their owners and are used only to identify the services the app works with.

@@ -115,6 +115,16 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(AppSettings.decodeMerged(try JSONEncoder().encode(s)), s)
     }
 
+    func testMenuBarIconShowsByDefaultAndHidingSurvivesSave() throws {
+        XCTAssertTrue(AppSettings.decodeMerged(Data("{}".utf8)).reopensLastPage)
+        XCTAssertTrue(AppSettings.decodeMerged(Data("{}".utf8)).menuBarIconVisible)
+        var s = AppSettings()
+        s.menuBarIconVisible = false
+        s.reopensLastPage = false
+        XCTAssertFalse(AppSettings.decodeMerged(try JSONEncoder().encode(s)).reopensLastPage)
+        XCTAssertFalse(AppSettings.decodeMerged(try JSONEncoder().encode(s)).menuBarIconVisible)
+    }
+
     /// Task 30 이전 설정 파일에는 선반 보관 기간 키가 없다 → 끔(nil). 잘못된 값도 끔.
     func testShelfRetentionDefaultsOffAndRoundTrips() throws {
         XCTAssertNil(AppSettings().shelfRetentionHours)

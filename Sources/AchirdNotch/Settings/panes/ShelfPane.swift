@@ -72,7 +72,6 @@ struct ShelfPane: View {
                 FootNote(String(localized: "원본은 그대로 두고 \"이름-optimized\" 새 파일을 만듭니다. PNG는 무손실이라 품질 값을 쓰지 않습니다."))
             }
         }
-        .navigationTitle("선반")
     }
 
     private func unreadableNote(_ folder: String) -> some View {

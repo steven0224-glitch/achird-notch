@@ -238,7 +238,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 center.applyDiskSnapshot(allFiles: files, meta: meta, tails: tails)
             }
         })
-        let widget = ClaudeWidget(center: center, log: { services.eventLog.log("claude", $0, $1) },
+        let widget = ClaudeWidget(center: center, chat: Self.chat(.claude, services, notch), log: { services.eventLog.log("claude", $0, $1) },
                                  sendReply: { try await replies.send($0, text: $1) },
                                  setReading: { replies.setReading($0) },
                                  setHold: { [weak notch] in notch?.setHold($0, $1) },
@@ -270,12 +270,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         center.onLimitNear = { row in
             let s = services.settings.settings
             guard s.claudeEnabled, s.claudeLimitNotice else { return }
-            services.taskProgress.finish("claude-limit-\(row.kind)", title: String(localized: "Claude \(row.label) 한도 \(Int(row.percent.rounded()))%"), outcome: .failure, percent: row.percent, seconds: 6)
+            services.taskProgress.finish("claude-limit-\(row.kind)", title: String(localized: "Claude Code \(row.label) 한도 \(Int(row.percent.rounded()))%"), outcome: .failure, percent: row.percent, seconds: 6)
         }
         center.onLimitReset = { label in
             let s = services.settings.settings
             guard s.claudeEnabled, s.claudeLimitNotice else { return }
-            services.taskProgress.finish("claude-limit-reset-\(label)", title: String(localized: "Claude \(label) 한도 초기화됨"), seconds: 6)
+            services.taskProgress.finish("claude-limit-reset-\(label)", title: String(localized: "Claude Code \(label) 한도 초기화됨"), seconds: 6)
         }
         applyClaude(services)
         observeContinuously({ _ = services.settings.settings.claudeEnabled },
@@ -329,7 +329,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func setUpAgent(_ brand: AgentBrand, _ services: Services, notch: NotchController) {
         let center = services.agent(brand), key = brand.rawValue
         let settings = { services.settings.settings[agent: brand] }
-        let widget = GeminiWidget(center: center, log: { services.eventLog.log(key, $0, $1) })
+        let widget = GeminiWidget(center: center, chat: Self.chat(brand.widget, services, notch), log: { services.eventLog.log(key, $0, $1) })
         widget.openSettings = { [weak self] in self?.settingsWindow?.show(pane: brand == .gpt ? .gpt : .gemini) }
         notch.register(widget: widget)
         notch.register(activitySource: GeminiActivitySource(center: center, settings: services.settings))
@@ -361,6 +361,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             lastAccepts = next
             center.acceptsRequests = next
         })
+    }
+
+    private static func chat(_ ai: WidgetID, _ services: Services, _ notch: NotchController) -> AgentChat {
+        AgentChat(ai, home: { services.settings.settings[home: ai] },
+                  setHold: { [weak notch] in notch?.setHold($0, $1) },
+                  shrinkToContent: { [weak notch] in notch?.shrinkToContent() })
     }
 
     private func syncHookListener(_ services: Services) {
@@ -570,7 +576,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         PermissionGuidance.show(
             title: String(localized: "\(feature)에 권한이 필요합니다"),
             text: String(localized: "시스템 설정 > 개인정보 보호 및 보안 > \(guided.map(\.title).joined(separator: "·"))에서 achird notch를 켜 주세요. ")
-                + order + String(localized: "켠 뒤 이 앱의 설정 창으로 돌아오면 다시 확인합니다. 적용되지 않으면 앱을 다시 실행하세요."),
+                + order + (guided.compactMap(\.switchHint).first.map { "\($0). " } ?? "") + String(localized: "켠 뒤 이 앱의 설정 창으로 돌아오면 다시 확인합니다. 적용되지 않으면 앱을 다시 실행하세요."),
             open: guided, center: services.permissions)
     }
 

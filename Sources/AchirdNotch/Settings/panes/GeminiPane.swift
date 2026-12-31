@@ -1,7 +1,7 @@
 import AchirdCore
 import SwiftUI
 
-/// "Gemini 연동": 켜기·자동 펼침·끝남 알림, 노치 승인 대상 도구 선택, `~/.gemini/config/hooks.json` 훅 설치·제거(미리보기 → 쓰기).
+/// "Antigravity 연동": 켜기·자동 펼침·끝남 알림, 노치 승인 대상 도구 선택, `~/.gemini/config/hooks.json` 훅 설치·제거(미리보기 → 쓰기).
 struct GeminiPane: View {
     @Bindable var store: SettingsStore
     let center: GeminiCenter
@@ -31,7 +31,7 @@ struct GeminiPane: View {
     var body: some View {
         SettingsForm {
             Section {
-                Toggle("Gemini 연동 켜기", isOn: $store.settings.geminiEnabled)
+                Toggle("Antigravity 연동 켜기", isOn: $store.settings.geminiEnabled)
                 Toggle("승인 요청이 오면 노치 펼치기", isOn: $store.settings.geminiAutoExpand)
                     .disabled(!store.settings.geminiEnabled)
                 Toggle("작업이 끝나면 접힌 노치에 알림", isOn: $store.settings.geminiDoneNotice)
@@ -40,7 +40,7 @@ struct GeminiPane: View {
                     .disabled(!store.settings.geminiEnabled)
                 ConnectionProblemRow(problem: connection.connectionProblem)
             } footer: {
-                FootNote(String(localized: "끄면 노치의 Gemini 페이지와 위성을 숨기고 요청을 받지 않습니다. 훅이 남아 있어도 승인은 Antigravity의 승인 창에서 그대로 묻습니다."))
+                FootNote(String(localized: "끄면 노치의 Antigravity 페이지와 위성을 숨기고 요청을 받지 않습니다. 훅이 남아 있어도 승인은 Antigravity의 승인 창에서 그대로 묻습니다."))
             }
 
             approvalToolsSection
@@ -52,7 +52,6 @@ struct GeminiPane: View {
                     reload()
                 }
         }
-        .navigationTitle("Gemini 연동")
         .onAppear { reload() }
     }
 

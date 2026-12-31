@@ -53,6 +53,8 @@ final class NotchController {
     private var tabEcho = TabEcho()
     private var wasPageDragging = false
     private var collapsedAt: TimeInterval = -.infinity
+    /// 마지막으로 보던 페이지의 첫 위젯. 페이지를 다시 나눠도 찾을 수 있게 번호 대신 위젯으로 적는다. 저장하지 않는다.
+    private var lastWidget: WidgetID?
     private var wheel = WheelPager()
     /// 다른 앱 창을 끌고 노치에 들어온 포인터는 hover 진입으로 보내지 않는다.
     private var windowDrag = WindowDragGate()
@@ -81,6 +83,8 @@ final class NotchController {
     private var claudePageShown = false
     /// 다른 것에 답하는 동안 온 요청(`isAnswering`).
     private var heldRequests: Set<ActivityKind> = []
+    /// 채팅 화면에 먼저 넘긴 Esc 의 시각.
+    private var chatEscape: TimeInterval?
     private struct AgentPage { var expandDeferred = false, pending = false, autoOpened = false, shown = false }
     private var agentPages = Dictionary(uniqueKeysWithValues: AgentBrand.allCases.map { ($0, AgentPage()) })
     /// 지연 반영(`asyncAfter`)이 그사이 바뀐 상태나 새 열기를 덮지 않게 전이마다 올린다.
@@ -101,6 +105,7 @@ final class NotchController {
         hosting.sizingOptions = []
         contentView = NotchContentView(hosting: hosting)
         panel.contentView = contentView
+        panel.onUnusedEscape = { [weak self] in self?.handleEscape() }
         contentView.onPointerMoved = { [weak self] in self?.updatePointer() }
         contentView.onDrag = { [weak self] phase in self?.handleDrag(phase) }
         contentView.onDrop = { [weak self] pasteboard in self?.onDrop?(pasteboard) }
@@ -265,7 +270,7 @@ final class NotchController {
 
     /// 답장을 쓰거나 가사를 읽거나 다른 AI 의 승인 카드를 보는 중이다. 새 요청이 와도 페이지를 옮기지 않고, 답하고 나면 연다(`openHeldRequest`).
     private func isAnswering(besides own: NotchHold? = nil) -> Bool {
-        machine.holds.contains { $0 != own && [.claudeReply, .lyrics, .claudeApproval, .geminiApproval, .gptApproval].contains($0) }
+        machine.holds.contains { $0 != own && [.chat, .claudeReply, .lyrics, .claudeApproval, .geminiApproval, .gptApproval].contains($0) }
     }
 
     /// 하던 답을 마쳤다. 그사이 온 요청이 아직 기다리면 하나를 연다. 사용자가 노치를 접었으면 거품에 맡긴다.
@@ -281,10 +286,12 @@ final class NotchController {
         guard !left else { return }
         guard machine.state.isExpanded else { return heldRequests.removeAll() }
         if heldRequests.remove(.claude) != nil, claudePending {
+            if hold == .chat { services.claude.selectRequest(services.claude.pending.first?.id) } // 쓰는 동안 물러나 있던 카드.
             autoOpenClaudePage()
             return syncClaudePage()
         }
         for brand in AgentBrand.allCases where heldRequests.remove(brand.activity) != nil && agentPages[brand]?.pending == true {
+            if hold == .chat { services.agent(brand).selectRequest(services.agent(brand).pending.first?.id) }
             openAgentPage(brand, auto: true)
             return syncAgentPages()
         }
@@ -365,19 +372,22 @@ final class NotchController {
         if !pointerInside { send(.pointerExited) }
     }
 
+    /// 세션 소식(위성·끝남 알림)을 눌러 펼치면 채팅을 고른 AI 도 작업 목록부터 보인다.
+    private func showWork(_ id: WidgetID) { (model.widgets[id] as? any ChatHosting)?.chat.show(.work) }
+
     /// 거품(nil = 노치 몸통)을 눌렀다.
     private func open(_ bubble: SatelliteBubble?) {
         guard !machine.state.isLarge else { return }
         switch bubble?.kind {
-        case .claude: openClaudePage()
-        case .gemini: openAgentPage(.gemini)
-        case .gpt: openAgentPage(.gpt)
+        case .claude: showWork(.claude); openClaudePage()
+        case .gemini: showWork(.gemini); openAgentPage(.gemini)
+        case .gpt: showWork(.gpt); openAgentPage(.gpt)
         case .timer: showTimerMenu()
         case nil:
             switch machine.currentActivity == .taskProgress ? model.wingsActivity?.agent : nil {
-            case .claude: return openClaudePage()
-            case .gemini: return openAgentPage(.gemini)
-            case .gpt: return openAgentPage(.gpt)
+            case .claude: showWork(.claude); return openClaudePage()
+            case .gemini: showWork(.gemini); return openAgentPage(.gemini)
+            case .gpt: showWork(.gpt); return openAgentPage(.gpt)
             default: break
             }
             if let kind = machine.currentActivity { onWingClicked?(kind) }
@@ -475,6 +485,7 @@ final class NotchController {
         guard !isHidden, machine.state != .dropZone, model.guide == nil else { return }
         let guide = TourGuide(tour: Tour(canTurn: model.pages.count > 1, canDrop: acceptsDrops), store: services.settings)
         guide.next = { [weak self] in self?.advanceTour() }
+        guide.back = { [weak self] in self?.goBackInTour() }
         guide.skip = { [weak self] in self?.endTour(finished: false) }
         model.guide = guide
         updatePanelFrame()
@@ -491,6 +502,7 @@ final class NotchController {
     private func tourDid(_ action: TourStep) {
         guard let guide = model.guide, guide.tour.did(action) else { return }
         haptic(.levelChange)
+        guard !guide.tour.isReviewing else { return }
         tourStep = Task { [weak self] in
             try? await Task.sleep(for: .seconds(1.2))
             guard !Task.isCancelled else { return }
@@ -502,6 +514,17 @@ final class NotchController {
         tourStep?.cancel()
         guard let guide = model.guide else { return }
         guard guide.tour.advance() else { return endTour(finished: true) }
+        showTourStep(guide)
+    }
+
+    private func goBackInTour() {
+        tourStep?.cancel()
+        guard let guide = model.guide else { return }
+        guide.tour.goBack()
+        showTourStep(guide)
+    }
+
+    private func showTourStep(_ guide: TourGuide) {
         // 놓은 파일이 바로 보이게 선반 페이지에서 기다린다. 드롭 존이 끝나면 보던 페이지로 돌아온다.
         if guide.tour.step == .drop, let shelf = model.pages.firstIndex(where: { $0.contains(.shelf) }) { model.selectTab(shelf) }
         fitPages(growOnly: true)
@@ -610,7 +633,8 @@ final class NotchController {
                                 height: n.height)
         // 페이지 높이는 펼칠 때마다 내용에 맞춰 바뀌므로 가장 높은 카드(`WidgetHeights.tallest`)로 잡는다.
         // 둘러보기 카드는 넘기기·놓기 단계에서만 페이지 아래에 붙는다(둘의 높이는 같다).
-        let tallestPage = CGSize(width: 0, height: NotchLayout.cardTop(n) + WidgetHeights.tallest
+        let tallestPage = CGSize(width: 0, height: NotchLayout.cardTop(n)
+                                    + max(WidgetHeights.tallest, services.settings.settings.chatAgents.isEmpty ? 0 : WidgetHeights.chat)
                                     + NotchLayout.bottom(showsDots: model.pages.count > 1)
                                     + (model.guide == nil ? 0 : TourPanel.height(.turn) + NotchLayout.pagePadding))
         let large = (model.pageSizes + [model.dropZoneSize, tallestPage, satellites]).reduce(wings) {
@@ -705,6 +729,10 @@ final class NotchController {
                 if wing.id == "wet", let weather = pages.firstIndex(where: { $0.contains(.weather) }) { return weather }
             }
             return initialPage(for: kind, pages: pages)
+        }
+        machine.reopeningPageProvider = { [weak self] kind in
+            guard let self, self.services.settings.settings.reopensLastPage else { return nil }
+            return reopeningPage(last: self.lastWidget, activity: kind, pages: pages)
         }
         fitPages(growOnly: machine.state.isExpanded)
         updatePanelFrame()
@@ -930,14 +958,24 @@ final class NotchController {
     private func syncWarm() {
         let warm = pointerInside || machine.state.isLarge
         // 접히는 중(약 0.5초)에 돌아오면 보던 쪽을 그대로 둔다.
-        if warm && !model.warm, ProcessInfo.processInfo.systemUptime - collapsedAt > 0.5 { model.page = machine.initialPageProvider(machine.currentActivity) }
+        if warm && !model.warm, ProcessInfo.processInfo.systemUptime - collapsedAt > 0.5 { model.page = machine.openingPage }
         if model.warm != warm { model.warm = warm }
+    }
+
+    /// 승인 카드 때문에 스스로 펼쳤다가 그 페이지에서 접히면 사용자가 고른 탭이 아니므로 기억하지 않는다.
+    private func rememberPage() {
+        guard model.pages.indices.contains(model.page) else { return }
+        let shown = model.pages[model.page]
+        let auto = claudeAutoOpened && shown.contains(.claude)
+            || AgentBrand.allCases.contains { agentPages[$0]?.autoOpened == true && shown.contains($0.widget) }
+        if !auto { lastWidget = shown.first }
     }
 
     private func stateDidChange(from before: NotchState) {
         stateGeneration &+= 1
         let generation = stateGeneration
         let after = machine.state
+        if before.isExpanded && !after.isExpanded { rememberPage() }
         if before.isExpanded && !after.isLarge { collapsedAt = ProcessInfo.processInfo.systemUptime }
         // 펼칠 때 카드·페이지를 지금 내용에 맞춘다(펼친 동안은 커지기만). 상태와 같은 트랜잭션이라 열기 스프링이 새 크기로 간다.
         if after.isExpanded && !before.isExpanded { fitPages(growOnly: false) }
@@ -1273,8 +1311,10 @@ final class NotchController {
 
     /// 포인터 아래 세로 목록(SwiftUI ScrollView 는 NSScrollView 로 그려진다)이 이 이벤트 방향으로 더 스크롤되는가.
     private func listCanScroll(_ event: NSEvent) -> Bool {
-        guard event.scrollingDeltaY != 0, let hit = contentView.hitTest(event.locationInWindow),
-              let scroll = (hit as? NSScrollView) ?? hit.enclosingScrollView, let document = scroll.documentView
+        guard event.scrollingDeltaY != 0, let hit = contentView.hitTest(event.locationInWindow) else { return false }
+        // 채팅 화면은 끝에 닿아도 세로로는 페이지를 넘기지 않는다. 대화를 읽다 다른 탭으로 튀지 않게.
+        if sequence(first: hit, next: \.superview).contains(where: { $0 is ChatWebView }) { return true }
+        guard let scroll = (hit as? NSScrollView) ?? hit.enclosingScrollView, let document = scroll.documentView
         else { return false }
         return WheelPager.listCanScroll(visible: scroll.contentView.bounds, document: document.frame,
                                         flipped: document.isFlipped, deltaY: event.scrollingDeltaY)
@@ -1328,10 +1368,16 @@ final class NotchController {
             return false
         case .keyDown where event.keyCode == 53: // Esc
             if let editor = panel.firstResponder as? NSTextView, editor.hasMarkedText() { return false }
+            // 채팅 화면이 먼저 받는다(한글 조합 취소·대화 상자 닫기·답 멈추기). 화면이 쓰지 않은 키는 같은 시각으로 되돌아오고, 그때 접는다.
+            // 화면이 Esc 를 써 버려도 1초 안에 한 번 더 누르면 접힌다.
+            if panel.firstResponder is ChatWebView, !event.isARepeat, event.timestamp - (chatEscape ?? 0) > 1 {
+                chatEscape = event.timestamp
+                return false
+            }
             handleEscape()
             return true
         case .keyDown where event.keyCode == 123 || event.keyCode == 124: // ← →
-            guard machine.state.isExpanded, model.pages.count > 1, !(panel.firstResponder is NSTextView),
+            guard machine.state.isExpanded, model.pages.count > 1, !(panel.firstResponder is NSTextView), !(panel.firstResponder is ChatWebView),
                   event.modifierFlags.isDisjoint(with: [.command, .option, .control, .shift]) else { return false }
             let step = event.keyCode == 124 ? 1 : -1
             model.turnPage(to: adjacentPage(to: model.page, step: step, count: model.pages.count), forward: step > 0)
@@ -1376,7 +1422,7 @@ final class NotchController {
             }
             // 선반 항목이나 SwiftUI `contextMenu` 처럼 자기 메뉴가 있는 자리는 그 뷰가 메뉴를 띄운다.
             let hit = contentView.hitTest(event.locationInWindow)
-            if hit is OwnsContextMenu || hit?.menu(for: event) != nil { return false }
+            if sequence(first: hit, next: { $0?.superview }).prefix(while: { $0 != nil }).contains(where: { $0 is OwnsContextMenu }) || hit?.menu(for: event) != nil { return false }
             if let menu = contextMenuProvider?() {
                 NSMenu.popUpContextMenu(menu, with: event, for: contentView)
                 return true

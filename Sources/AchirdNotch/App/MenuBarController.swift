@@ -30,6 +30,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         observeContinuously({ [weak self] in
             _ = self?.services.settings.settings.warnOtherNotchApps
             _ = self?.services.settings.settings.presentationMode
+            _ = self?.services.settings.settings.menuBarIconVisible
         }, onChange: { [weak self] in self?.rebuild() })
         refreshConflicts()
     }
@@ -69,6 +70,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         quit.target = NSApp
         for item in [settings, face, redraw, hide, restart] { item.target = self }
         [settings, face, timerItem(), caffeinateItem(), .separator(), hide, redraw, tour, .separator(), restart, quit].forEach(menu.addItem)
+        let showsIcon = services.settings.settings.menuBarIconVisible
+        menu.insertItem(ClosureMenuItem(title: showsIcon ? String(localized: "메뉴바 아이콘 숨기기") : String(localized: "메뉴바 아이콘 보이기")) { [services] in
+            services.settings.settings.menuBarIconVisible = !showsIcon
+        }, at: menu.index(of: redraw))
         if services.settings.settings.hiddenBubbles.contains(where: { $0.value > .now }) {
             menu.insertItem(ClosureMenuItem(title: String(localized: "숨긴 위성 다시 보이기")) { [services] in
                 services.settings.settings.hiddenBubbles = [:]
@@ -175,9 +180,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         }
         switch kind {
         case .claude:
-            menu.addItem(ClosureMenuItem(title: String(localized: "Claude 펼치기"), handler: open))
-        case .gemini: menu.addItem(ClosureMenuItem(title: String(localized: "Gemini 펼치기"), handler: open))
-        case .gpt: menu.addItem(ClosureMenuItem(title: String(localized: "GPT 펼치기"), handler: open))
+            menu.addItem(ClosureMenuItem(title: String(localized: "Claude Code 펼치기"), handler: open))
+        case .gemini: menu.addItem(ClosureMenuItem(title: String(localized: "Antigravity 펼치기"), handler: open))
+        case .gpt: menu.addItem(ClosureMenuItem(title: String(localized: "Codex 펼치기"), handler: open))
         case .camera, .microphone:
             let text = services.privacyMonitor.activities.first { $0.kind == kind }.flatMap { SatelliteTooltip.text(for: $0, now: .now) }
             if let text { menu.addItem(NSMenuItem(title: text, action: nil, keyEquivalent: "")) }
@@ -241,6 +246,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private func rebuild() {
         fill(statusMenu)
         statusItem.button?.image = icon(warning: showsWarning)
+        statusItem.isVisible = services.settings.settings.menuBarIconVisible
     }
 
     /// 경고 시 아이콘 오른쪽 위에 점(테두리를 비워 모양과 구분). 번들 없이 실행하면 그림 파일이 없어 시스템 기호를 쓴다.

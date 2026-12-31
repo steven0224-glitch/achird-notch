@@ -23,7 +23,6 @@ struct AudioSettingsPane: View {
             }
             .disabled(!store.settings.audioEnabled) // 꺼져 있으면 값만 바뀌고 소리는 그대로다.
         }
-        .navigationTitle("오디오")
         .onAppear { permissions.refresh() }
     }
 

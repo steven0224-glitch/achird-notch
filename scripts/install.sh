@@ -62,7 +62,7 @@ cp Resources/Info.plist "$STAGE/Contents/Info.plist"
 # AppIcon.icns·Assets.car 는 Resources/AppIcon.icon 에서 만든다. 아이콘을 고치면 다시 만들어 함께 커밋한다:
 # xcrun actool Resources/AppIcon.icon --compile Resources --platform macosx --minimum-deployment-target 15.0 --app-icon AppIcon --output-partial-info-plist /dev/null
 cp Resources/AppIcon.icns Resources/Assets.car Resources/MenuBarIconTemplate.svg LICENSE THIRD_PARTY.md "$RES/"
-cp -R Resources/Face mod "$RES/"
+cp -R mod "$RES/"
 cp -R "$MEDIA/." "$RES/"
 # 문구의 키가 한국어라 한국어 표는 비어 있다. 그래도 두 파일이 다 있어야 한국어 맥에서 영어로 나오지 않는다.
 for table in Localizable InfoPlist; do
@@ -70,6 +70,8 @@ for table in Localizable InfoPlist; do
 done
 : > "$RES/ko.lproj/Localizable.strings"
 plutil -create xml1 "$RES/ko.lproj/Localizable.stringsdict"
+
+cp -R Resources/Face "$RES/"
 
 # 4. 서명. 인증서로 서명하면 다시 설치해도 권한과 Keychain 허용이 남는다.
 IDENTITY="-"

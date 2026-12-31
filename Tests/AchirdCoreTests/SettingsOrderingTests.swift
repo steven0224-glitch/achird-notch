@@ -59,4 +59,16 @@ final class SettingsOrderingTests: XCTestCase {
             XCTAssertEqual(musicSourceOrder(from: musicSourceRows(from: stored)), stored)
         }
     }
+
+    func testDragTargetFollowsTheLeadingEdge() {
+        let h = [40.0, 40, 60, 40]
+        XCTAssertEqual(dragTarget(from: 0, offset: 19, heights: h), 0)
+        XCTAssertEqual(dragTarget(from: 0, offset: 21, heights: h), 1)
+        XCTAssertEqual(dragTarget(from: 0, offset: 71, heights: h), 2, "둘째 줄(40)을 지나 셋째 줄(60)의 가운데를 넘었다")
+        XCTAssertEqual(dragTarget(from: 0, offset: 9_999, heights: h), 3)
+        XCTAssertEqual(dragTarget(from: 3, offset: -29, heights: h), 3)
+        XCTAssertEqual(dragTarget(from: 3, offset: -31, heights: h), 2)
+        XCTAssertEqual(dragTarget(from: 3, offset: -9_999, heights: h), 0)
+        XCTAssertEqual(dragTarget(from: 7, offset: 50, heights: h), 7, "없는 줄은 그대로")
+    }
 }

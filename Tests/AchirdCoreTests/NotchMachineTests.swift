@@ -53,6 +53,22 @@ final class NotchMachineTests: XCTestCase {
         XCTAssertEqual(h.state, .expanded(page: 0))
     }
 
+    /// 올림·클릭은 마지막 탭으로, 거품·승인 카드는 그 종류의 탭으로 펼친다.
+    func testReopeningPageWinsExceptForRequestedPages() {
+        var m = machine(.collapsed(.music), activity: .music)
+        m.reopeningPageProvider = { _ in 5 }
+        XCTAssertEqual(m.openingPage, 5)
+        var hover = m, click = m, bubble = m
+        _ = hover.handle(.hoverDelayElapsed)
+        _ = click.handle(.clicked)
+        _ = bubble.handle(.expandRequested(.claude))
+        XCTAssertEqual(hover.state, .expanded(page: 5))
+        XCTAssertEqual(click.state, .expanded(page: 5))
+        XCTAssertEqual(bubble.state, .expanded(page: 3))
+        m.reopeningPageProvider = { _ in nil }
+        XCTAssertEqual(m.openingPage, 2)
+    }
+
     func testClickModeIgnoresHoverDelay() {
         var m = machine(.idle, trigger: .click)
         XCTAssertEqual(m.handle(.pointerEntered), [])

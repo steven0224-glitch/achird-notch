@@ -78,12 +78,11 @@ struct ClipboardPane: View {
             } header: {
                 Text("빠른 선택")
             } footer: {
-                FootNote(String(localized: "선택 창에서 ⌘Y는 미리보기, ⌘P는 고정, ⌘⌫는 한 건 지우기입니다. 바로 붙여넣기는 손쉬운 사용 권한이 있을 때만 ⌘V를 보냅니다. 켤 때 권한을 요청하고, 권한이 없으면 클립보드에 넣기만 한 뒤 노치에 알립니다."))
+                FootNote(String(localized: "선택 창에서 ⌘Y는 미리보기, ⌘P는 고정, ⌘⌫는 한 건 지우기입니다. 바로 붙여넣기는 \(PermissionKind.accessibility.title) 권한이 있을 때만 ⌘V를 보냅니다. 켤 때 권한을 요청하고, 권한이 없으면 클립보드에 넣기만 한 뒤 노치에 알립니다."))
             }
 
             snippetSection
         }
-        .navigationTitle("클립보드")
     }
 
     // MARK: 스니펫
@@ -126,7 +125,7 @@ struct ClipboardPane: View {
         } header: {
             Text("텍스트 스니펫")
         } footer: {
-            FootNote(String(localized: "정해 둔 글자(영문·기호 최대 \(SnippetBuffer.capacity)자, 한글 조합 중에는 인식되지 않음)를 치면 긴 글로 바꿉니다. 키 입력을 감시하므로 입력 모니터링·손쉬운 사용 권한이 필요하고, 켜져 있을 때 첫 스니펫을 더하면(이미 있으면 켤 때) 요청합니다. 허용한 뒤 이 설정 창으로 돌아오면 다시 확인해 켭니다."))
+            FootNote(String(localized: "정해 둔 글자(영문·기호 최대 \(SnippetBuffer.capacity)자, 한글 조합 중에는 인식되지 않음)를 치면 긴 글로 바꿉니다. 키 입력을 감시하므로 입력 모니터링·\(PermissionKind.accessibility.title) 권한이 필요하고, 켜져 있을 때 첫 스니펫을 더하면(이미 있으면 켤 때) 요청합니다. 허용한 뒤 이 설정 창으로 돌아오면 다시 확인해 켭니다."))
         }
     }
 

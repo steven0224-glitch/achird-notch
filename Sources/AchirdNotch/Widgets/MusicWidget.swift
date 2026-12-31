@@ -63,7 +63,9 @@ final class MusicWidget: NotchWidget, ActivitySource {
 
     var cardAction: NotchCardAction? {
         guard let song = coordinator.current else {
-            return NotchCardAction(title: String(localized: "YouTube Music 열기"), wholeCard: true) { NotchCardAction.openApp(PearClient.bundleID) }
+            // 앱이 여럿이면 카드의 아이콘에서 고른다.
+            guard let only = MusicPlayers.installed.first, MusicPlayers.installed.count == 1 else { return nil }
+            return NotchCardAction(title: String(localized: "\(only.name) 열기"), wholeCard: true) { NotchCardAction.openApp(only.id) }
         }
         return NotchCardAction(title: String(localized: "\(sourceName(song)) 열기")) { openPlayerApp(for: song) }
     }
@@ -116,6 +118,33 @@ private final class MusicCardState {
 }
 
 // MARK: - 공용 조각
+
+/// 이 Mac 에 있는 재생 앱. 음악 앱만, YouTube Music(Pear)이 먼저.
+@MainActor
+enum MusicPlayers {
+    struct Player: Identifiable { let id: String, name: String }
+    /// 앱을 새로 깔면 노치를 다시 펼칠 때 따라오게 잠깐만 기억한다.
+    private static var memo: (at: Date, players: [Player])?
+
+    static var installed: [Player] {
+        if let memo, Date.now.timeIntervalSince(memo.at) < 10 { return memo.players }
+        let all = [Player(id: PearClient.bundleID, name: "YouTube Music")] + MusicApps.known.filter(\.isMusic).map { Player(id: $0.id, name: $0.name) }
+        let players = all.filter { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0.id) != nil }
+        memo = (.now, players)
+        return players
+    }
+
+    private static var icons: [String: NSImage] = [:]
+
+    static func icon(_ bundleID: String?) -> NSImage? {
+        guard let bundleID else { return nil }
+        if let hit = icons[bundleID] { return hit }
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return nil }
+        let icon = NSWorkspace.shared.icon(forFile: url.path)
+        icons[bundleID] = icon
+        return icon
+    }
+}
 
 /// 출처 이름: Pear 는 "YouTube Music", 시스템 출처는 앱 이름(번들 ID 별 캐시).
 @MainActor
@@ -478,8 +507,11 @@ private struct MusicWidgetView: View {
             }
             HStack(spacing: 4) {
                 HStack(spacing: 4) {
-                    Image(systemName: song.source == .pear ? "play.rectangle.fill" : "music.note")
-                        .accessibilityHidden(true)
+                    if let icon = MusicPlayers.icon(song.source == .pear ? PearClient.bundleID : song.appBundleID) {
+                        Image(nsImage: icon).resizable().frame(width: 14, height: 14).padding(.leading, -1).accessibilityHidden(true)
+                    } else {
+                        Image(systemName: "music.note").accessibilityHidden(true)
+                    }
                     Text(sourceName(song))
                     if coordinator.isStalled {
                         Text("멈춤")
@@ -571,7 +603,12 @@ private struct MusicWidgetView: View {
 
     private var emptyState: some View {
         VStack(spacing: 4) {
-            Image(systemName: "music.note").font(.system(size: 20)).foregroundStyle(.notchSecondary).accessibilityHidden(true)
+            let players = MusicPlayers.installed
+            if players.count > 1 {
+                HStack(spacing: 6) { ForEach(players.prefix(8)) { PlayerButton(player: $0) } }
+            } else {
+                Image(systemName: "music.note").font(.system(size: 20)).foregroundStyle(.notchSecondary).accessibilityHidden(true)
+            }
             Text("재생 중인 음악 없음").font(.system(size: 12, weight: .medium))
             if coordinator.pearNeedsReapproval {
                 HStack(spacing: 8) {
@@ -581,11 +618,31 @@ private struct MusicWidgetView: View {
                         .help("Pear 앱에 승인 창이 다시 뜹니다")
                 }
                 .padding(.top, 2)
-            } else {
+            } else if players.first?.id == PearClient.bundleID {
                 Text("YouTube Music: \(coordinator.pearState)").font(.system(size: 10)).foregroundStyle(.notchTertiary)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// 재생 중인 곡이 없을 때 누르면 그 음악 앱을 연다.
+private struct PlayerButton: View {
+    let player: MusicPlayers.Player
+    @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button { NotchCardAction.openApp(player.id) } label: {
+            Image(nsImage: MusicPlayers.icon(player.id) ?? NSImage()).resizable().frame(width: 26, height: 26)
+                .offset(y: hovering && !reduceMotion ? -2 : 0)
+                .animation(reduceMotion ? nil : .spring(duration: 0.2, bounce: 0), value: hovering)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressStyle(scale: 0.9))
+        .onHover { hovering = $0 }
+        .help("\(player.name) 열기")
+        .accessibilityLabel("\(player.name) 열기")
     }
 }
 
@@ -708,6 +765,8 @@ private struct MusicProgress: View {
     let isShown: Bool
 
     @Binding var dragValue: Double?
+    /// 끝을 지나 당긴 만큼 막대가 고무줄처럼 늘어난 길이. 부호가 당긴 쪽이다.
+    @State private var stretch: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -736,10 +795,13 @@ private struct MusicProgress: View {
         }
     }
 
+    private static let maxStretch: CGFloat = 10 // 카드 여백 안에서만 늘어난다.
+
+    // 늘어나는 막대는 uiarc 의 elastic-slider 에서 옮겼다(MIT, Elia Kuratli, github.com/kuratlielia/uiarc): 당길수록 덜 따라오고 가늘어진다.
     private func track(_ value: Double) -> some View {
         GeometryReader { geometry in
             let width = max(1, geometry.size.width)
-            let height: CGFloat = dragValue == nil ? 5 : 8
+            let height: CGFloat = (dragValue == nil ? 5 : 8) * (1 - abs(stretch) / Self.maxStretch * 0.32)
             let progress = duration > 0 ? min(max(value / duration, 0), 1) : 0
             let tint = DecodedArtwork.tint(for: coordinator.current?.artworkData, luminance: ArtworkTint.barLuminance) ?? .white
             ZStack(alignment: .leading) {
@@ -751,12 +813,18 @@ private struct MusicProgress: View {
             }
             // 두께만 튕긴다. 폭까지 타면 먼 곳을 눌렀을 때 채움이 지나쳤다 돌아온다.
             .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.7)) { $0.frame(height: height) }
+            .scaleEffect(x: 1 + abs(stretch) / width, anchor: stretch < 0 ? .trailing : .leading)
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
-                    .onChanged { g in dragValue = min(max(Double(g.location.x / width) * duration, 0), duration) }
+                    .onChanged { g in
+                        dragValue = min(max(Double(g.location.x / width) * duration, 0), duration)
+                        let over = g.location.x - min(max(g.location.x, 0), width)
+                        stretch = reduceMotion ? 0 : (over < 0 ? -1 : 1) * PageStrip.rubberBand(abs(over), dimension: Self.maxStretch)
+                    }
                     .onEnded { gesture in
+                        withAnimation(.spring(duration: 0.3, bounce: 0)) { stretch = 0 }
                         let seconds = min(max(Double(gesture.location.x / width) * duration, 0), duration)
                         coordinator.send(.seek(seconds: seconds))
                         dragValue = nil

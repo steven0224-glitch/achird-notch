@@ -12,10 +12,10 @@ import SwiftUI
 @MainActor
 final class BatteryWidget: NotchWidget, ActivitySource {
     let id = WidgetID.battery
-    let preferredWidth: CGFloat = 180
+    let preferredWidth: CGFloat = 444
     /// 정보 유무·어댑터 줄에 맞춘 높이(`WidgetHeights.battery`).
     var preferredHeight: CGFloat {
-        WidgetHeights.battery(hasInfo: monitor.info != nil, pluggedIn: monitor.info?.isPluggedIn == true)
+        WidgetHeights.battery(hasInfo: monitor.info != nil, pluggedIn: monitor.info?.isPluggedIn == true, detailed: true)
     }
 
     private let monitor: BatteryMonitor
@@ -91,57 +91,93 @@ private struct BatteryWingView: View {
     }
 }
 
+/// 왼쪽은 잔량과 12시간 그래프, 오른쪽은 자세한 값.
 private struct BatteryWidgetView: View {
     let monitor: BatteryMonitor
-    private static let dash = "—"
+    @State private var scrub: Double?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        Group {
             if let info = monitor.info {
-                header(info)
-                // 카드가 옆 날씨 카드에 맞춰 커지면 그래프가 남는 높이를 채운다.
-                TimelineView(.periodic(from: .now, by: 60)) { context in
-                    let span = monitor.trend.span(now: context.date)
-                    VStack(spacing: 2) {
-                        BatteryTrendView(points: monitor.trend.points(percent: info.percent, charging: info.isCharging, now: context.date),
-                                         color: isLow(info) ? .red : .white)
-                        HStack {
-                            Text(span >= 3600 ? "\(Int(span / 3600))시간 전" : "\(Int(span / 60))분 전")
-                            Spacer(minLength: 0)
-                            Text("지금")
-                        }
-                        .font(.system(size: 9)).foregroundStyle(.notchTertiary)
+                HStack(spacing: 14) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        header(info)
+                        TimelineView(.periodic(from: .now, by: 60)) { graph(info, now: $0.date) }
                     }
-                    .accessibilityHidden(true)
-                }
-                .padding(.top, 7)
-                .padding(.bottom, 5)
-                HStack(spacing: 0) {
-                    fact(String(localized: "사이클"), info.cycleCount.map(String.init))
-                    Spacer(minLength: 4)
-                    fact(String(localized: "최대 용량"), info.maxCapacityPercent.map { "\($0)%" })
-                    Spacer(minLength: 4)
-                    // 셋 다 이름을 쓰면 묶음이 붙어 보여 기호를 쓴다. 기호도 없으면 옆 날씨 카드의 기온처럼 읽힌다.
-                    HStack(spacing: 2) {
-                        Image(systemName: "thermometer.medium").font(.system(size: 8.5)).foregroundStyle(.notchTertiary).accessibilityHidden(true)
-                        fact(String(localized: "온도"), info.temperatureCelsius.map(formatTemperature), showsLabel: false)
-                    }
+                    Rectangle().fill(.white.opacity(0.09)).frame(width: 0.5).accessibilityHidden(true)
+                    TimelineView(.periodic(from: .now, by: 60)) { details(info, now: $0.date) }.frame(width: 150)
                 }
             } else {
                 Text("배터리 정보 없음").foregroundStyle(.notchTertiary)
             }
         }
-        .font(.system(size: 10))
+        .font(.system(size: 11))
         .padding(NotchLayout.cardPadding)
+        .padding(.horizontal, 2)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
+
+    private func graph(_ info: BatteryInfo, now: Date) -> some View {
+        let span = monitor.trend.span(now: now)
+        let points = monitor.trend.points(percent: info.percent, charging: info.isCharging, now: now)
+        let line = points.map { (x: $0.x, y: $0.y) }
+        let picked = scrub.flatMap { x in TrendLine.value(at: x, in: line).map { (x: x, y: $0) } }
+        return VStack(spacing: 3) {
+            BatteryTrendView(points: points, color: isLow(info) ? .red : .white)
+                .overlay { if let picked { GraphCrosshair(x: picked.x, marks: [(picked.y, .white)]) } }
+                .scrubs($scrub)
+            HStack {
+                Text(span >= 3600 ? "\(Int(span / 3600))시간 전" : "\(Int(span / 60))분 전")
+                Spacer(minLength: 0)
+                Text("지금")
+            }
+            .font(.system(size: 9.5)).foregroundStyle(.notchTertiary)
+            .opacity(picked == nil ? 1 : 0)
+            .overlay {
+                if let picked {
+                    let time = now.addingTimeInterval(-span * (1 - picked.x)).formatted(date: .omitted, time: .shortened)
+                    ScrubLabel(x: picked.x, text: "\(time)  \(Int((picked.y * 100).rounded()))%")
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// 읽지 못한 값은 줄째 뺀다.
+    private func details(_ info: BatteryInfo, now: Date) -> some View {
+        var rows: [(name: String, value: String)] = []
+        if let watts = info.systemWatts { rows.append((String(localized: "쓰는 전력"), Self.watts(watts))) }
+        if info.isCharging, let watts = info.batteryWatts, watts > 0 { rows.append((String(localized: "충전 전력"), Self.watts(watts))) }
+        if info.isPluggedIn, let watts = info.adapterWatts { rows.append((String(localized: "어댑터"), "\(watts)W")) }
+        if let change = monitor.trend.change(over: 3600, percent: info.percent, now: now) {
+            rows.append((String(localized: "최근 1시간"), change == 0 ? String(localized: "변화 없음") : "\(change > 0 ? "+" : "−")\(abs(change))%"))
+        }
+        if let capacity = info.maxCapacityPercent { rows.append((String(localized: "최대 용량"), "\(capacity)%")) }
+        if let cycles = info.cycleCount { rows.append((String(localized: "사이클"), "\(cycles)")) }
+        if let degrees = info.temperatureCelsius { rows.append((String(localized: "온도"), formatTemperature(degrees))) }
+        return VStack(spacing: 0) {
+            ForEach(rows, id: \.name) { row in
+                HStack(spacing: 6) {
+                    Text(row.name).foregroundStyle(.notchTertiary)
+                    Spacer(minLength: 0)
+                    Text(row.value).foregroundStyle(.white).monospacedDigit()
+                }
+                .lineLimit(1)
+                .frame(maxHeight: 24)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .frame(maxHeight: .infinity)
+    }
+
+    private static func watts(_ value: Double) -> String { value < 10 ? String(format: "%.1fW", value) : "\(Int(value.rounded()))W" }
 
     private func isLow(_ info: BatteryInfo) -> Bool { info.percent <= 20 && !info.isPluggedIn }
 
     private func header(_ info: BatteryInfo) -> some View {
         HStack(alignment: .center, spacing: 4) {
-            PopNumber("\(info.percent)%", size: 27)
-                .font(.system(size: 27, weight: .semibold))
+            PopNumber("\(info.percent)%", size: 34)
+                .font(.system(size: 34, weight: .semibold))
                 .fixedSize() // 100% 와 긴 상태 글이 함께 오면 오른쪽 글이 줄어든다.
                 .foregroundStyle(isLow(info) ? .red : .white)
                 .accessibilityLabel(isLow(info) ? "배터리 부족 \(info.percent)%" : "배터리 \(info.percent)%")
@@ -152,17 +188,16 @@ private struct BatteryWidgetView: View {
                         Image(systemName: info.isCharging ? "bolt.fill" : "powerplug.fill").font(.system(size: 9))
                             .foregroundStyle(info.isCharging ? .green : .white).accessibilityHidden(true)
                     }
-                    Text([status(info), info.isPluggedIn ? info.adapterWatts.map { "\($0)W" } : nil].compactMap { $0 }.joined(separator: " ")).foregroundStyle(.white)
+                    Text(status(info)).foregroundStyle(.white)
                 }
-                .font(.system(size: 11))
+                .font(.system(size: 12, weight: .medium))
                 if let detail = remaining(info) { Text(detail).foregroundStyle(.notchTertiary) }
             }
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .accessibilityElement(children: .combine)
         }
-        // 큰 숫자 위아래의 빈 줄 높이를 빼 옆 날씨 카드의 첫 줄과 맞춘다.
-        .padding(.vertical, -4)
+        .padding(.vertical, -5) // 큰 숫자 위아래의 빈 줄 높이를 뺀다.
     }
 
     private func status(_ info: BatteryInfo) -> String {
@@ -174,13 +209,6 @@ private struct BatteryWidgetView: View {
     private func remaining(_ info: BatteryInfo) -> String? {
         guard let minutes = info.minutesRemaining else { return nil }
         return info.isCharging ? String(localized: "\(formatBatteryMinutes(minutes)) 후 완충") : String(localized: "\(formatBatteryMinutes(minutes)) 남음")
-    }
-
-    private func fact(_ label: String, _ value: String?, showsLabel: Bool = true) -> some View {
-        (Text(showsLabel ? label + " " : "").foregroundStyle(.notchTertiary) + Text(value ?? Self.dash).foregroundStyle(.white))
-            .font(.system(size: 10)).monospacedDigit()
-            .lineLimit(1).minimumScaleFactor(0.85)
-            .accessibilityLabel("\(label), \(value ?? String(localized: "정보 없음"))")
     }
 }
 

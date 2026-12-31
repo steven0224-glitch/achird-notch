@@ -407,7 +407,7 @@ public struct SessionBoard: Sendable {
         ]
         let count = parts.reduce(0) { $0 + $1.1 }
         guard count > 0 else { return nil }
-        let tooltip = "Claude " + parts.filter { $0.1 > 0 }.map { "\($0.0) \($0.1)" }.joined(separator: " · ")
+        let tooltip = "Claude Code " + parts.filter { $0.1 > 0 }.map { "\($0.0) \($0.1)" }.joined(separator: " · ")
         return BubbleSummary(count: count, urgent: statuses.min(), tooltip: tooltip)
     }
 

@@ -79,6 +79,7 @@ private struct TempAlertWingText: View {
 private struct SystemWidgetView: View {
     let monitor: SystemMonitor
     let settings: SettingsStore
+    @State private var scrub: Double?
     private static let dash = "—"
 
     var body: some View {
@@ -155,6 +156,12 @@ private struct SystemWidgetView: View {
                 }
             }
             .clipped()
+            .overlay {
+                if let scrub {
+                    GraphCrosshair(x: scrub, marks: lines.compactMap { line in TrendLine.value(at: scrub, in: line.points).map { ($0, line.tint) } })
+                }
+            }
+            .scrubs($scrub)
             .accessibilityHidden(true)
         }
         .frame(height: WidgetHeights.systemGraphHeight)
@@ -169,7 +176,8 @@ private struct SystemWidgetView: View {
                     Path { $0.addLines([CGPoint(x: 1, y: 1), CGPoint(x: 9, y: 1)]) }
                         .stroke(line.tint, style: line.stroke).frame(width: 10, height: 2)
                     Text(line.label).font(.system(size: size - 1.5)).foregroundStyle(.notchTertiary)
-                    Text(line.value.map { "\(Int(($0 * 100).rounded()))%" } ?? Self.dash)
+                    // 그래프를 훑는 동안은 그때의 값.
+                    Text((scrub.map { TrendLine.value(at: $0, in: line.points) } ?? line.value).map { "\(Int(($0 * 100).rounded()))%" } ?? Self.dash)
                         .font(.system(size: size, weight: .semibold)).monospacedDigit()
                         .foregroundStyle(line.item == .memory ? pressureColor(monitor.snapshot?.memoryPressure ?? 1) : usageColor(line.value))
                 }
